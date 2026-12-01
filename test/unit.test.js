@@ -738,6 +738,183 @@ describe('anchor watch', () => {
     });
 });
 
+describe('anchor from the chain counter', () => {
+    const { AnchorTracker, chainReach } = require('../build/lib/anchor');
+    const settings = { bowHeight: 1, gpsToBow: 0, margin: 10 };
+    const boat = meters => ({ lat: LAT, lon: LON + meters / M_PER_DEG_LON });
+
+    it('reach of the chain from the depth and the bow height', () => {
+        // 30 m chain, 7.22 m depth + 1 m bow: sqrt(900 - 8.22²) = 28.85
+        assert.ok(Math.abs(chainReach(30, 7.22, 1) - 28.852) < 0.01);
+        assert.strictEqual(chainReach(8, 7.22, 1), null, 'the chain does not reach the bottom');
+        assert.strictEqual(chainReach(0.5, 3, 1), null, 'anchor up');
+        assert.strictEqual(chainReach(20, null, 1), 20, 'without depth the chain lies flat');
+    });
+
+    it('anchor position where the chain reached the bottom, radius around it', () => {
+        const anchor = new AnchorTracker(settings);
+        anchor.onDepth(5);
+        assert.strictEqual(anchor.onChain(0, 0, boat(0)), null);
+        assert.strictEqual(anchor.onChain(3, 1000, boat(0)), 'dropped');
+        assert.strictEqual(anchor.down, true);
+        assert.strictEqual(anchor.radius(true), null, 'not on the bottom yet');
+        assert.strictEqual(anchor.onChain(7, 2000, boat(2)), 'bottom', 'more than 5 m depth + 1 m bow');
+        assert.ok(Math.abs(anchor.state.lon - boat(2).lon) < 1e-9, 'the position at the bottom');
+        assert.strictEqual(anchor.onChain(30, 3000, boat(25)), null, 'the boat falls back, the anchor stays');
+        assert.ok(Math.abs(anchor.state.lon - boat(2).lon) < 1e-9);
+        // sqrt(900 - 36) = 29.39 + 10
+        assert.strictEqual(anchor.radius(true), 40);
+        assert.strictEqual(anchor.radius(false), 69, 'around the boat: twice the reach');
+    });
+
+    it('no heading while its source is off or silent: the boat is then drawn towards the anchor', () => {
+        const { HEADING_STALE } = require('../build/lib/anchor');
+        const anchor = new AnchorTracker({ ...settings, gpsToBow: 10 });
+        anchor.onHeading(179, 1000);
+        assert.strictEqual(anchor.headingAt(2000), 179);
+        assert.strictEqual(anchor.headingAt(1000 + HEADING_STALE + 1), null, 'nothing came for a while');
+        anchor.headingOnline = false;
+        assert.strictEqual(anchor.headingAt(2000), null, 'the gateway is disconnected, its last value stays');
+        // nor does it move the anchor to the bow
+        anchor.onDepth(5);
+        anchor.onChain(0, 0, boat(0));
+        anchor.onChain(3, 2000, boat(0));
+        assert.strictEqual(anchor.state.exact, false, 'the position of the antenna');
+        assert.ok(Math.abs(anchor.state.lon - boat(0).lon) < 1e-9);
+        anchor.headingOnline = true;
+        assert.strictEqual(anchor.headingAt(2000), 179, 'connected again');
+    });
+
+    it('a falling tide enlarges the circle, a rising one does not shrink it', () => {
+        const anchor = new AnchorTracker(settings);
+        anchor.onDepth(10);
+        anchor.onChain(0, 0, boat(0));
+        anchor.onChain(40, 1000, boat(0));
+        const before = anchor.radius(true);
+        anchor.onDepth(6);
+        const low = anchor.radius(true);
+        assert.ok(low > before, `${low} > ${before}`);
+        anchor.onDepth(12);
+        assert.strictEqual(anchor.radius(true), low);
+    });
+
+    it('chain that was out before the start gives no anchor position', () => {
+        const anchor = new AnchorTracker(settings);
+        anchor.onDepth(7);
+        assert.strictEqual(anchor.onChain(30, 0, null), null);
+        assert.strictEqual(anchor.onChain(32, 1000, boat(30)), null, 'paying out more is no drop');
+        assert.strictEqual(anchor.down, false);
+        assert.ok(anchor.radius(false) > 0);
+        anchor.setPosition(LAT, LON, 2000);
+        assert.strictEqual(anchor.down, true, 'set by hand');
+        assert.strictEqual(anchor.onChain(35, 3000, boat(30)), null);
+        assert.strictEqual(anchor.state.lon, LON, 'the position set by hand stays');
+    });
+
+    it('anchor up clears the position', () => {
+        const anchor = new AnchorTracker(settings, { chain: 0 });
+        anchor.onDepth(4);
+        assert.strictEqual(anchor.onChain(20, 1000, boat(0)), 'bottom', 'chain out at once');
+        assert.strictEqual(anchor.onChain(0.4, 2000, boat(15)), 'up');
+        assert.strictEqual(anchor.down, false);
+        assert.strictEqual(anchor.state.lat, null);
+        assert.strictEqual(anchor.radius(true), null);
+    });
+
+    it('the anchor falls at the bow: moved forward from the antenna with the heading', () => {
+        const ship = { bowHeight: 1.5, gpsToBow: 7.5, margin: 5 };
+        const anchor = new AnchorTracker(ship, { chain: 0 });
+        anchor.onDepth(5);
+        // heading east: the bow is 7.5 m east of the antenna
+        anchor.onHeading(90, 1000);
+        assert.strictEqual(anchor.onChain(20, 2000, boat(0)), 'bottom');
+        assert.strictEqual(anchor.state.exact, true);
+        assert.ok(Math.abs((anchor.state.lon - LON) * M_PER_DEG_LON - 7.5) < 0.05, 'at the bow');
+        assert.ok(Math.abs(anchor.state.lat - LAT) < 1e-7);
+        // reach sqrt(400 - 6.5²) = 18.91; + 7.5 bow to antenna + 5 = 31.4
+        assert.strictEqual(anchor.radius(true), 32);
+        // around the boat: 2 * (18.91 + 7.5) + 5 = 57.8
+        assert.strictEqual(anchor.radius(false), 58);
+    });
+
+    it('without a fresh heading the anchor is the antenna, the radius covers the bow', () => {
+        const ship = { bowHeight: 1.5, gpsToBow: 7.5, margin: 5 };
+        const anchor = new AnchorTracker(ship, { chain: 0 });
+        anchor.onDepth(5);
+        anchor.onHeading(90, 0);
+        // the heading is 2 minutes old
+        assert.strictEqual(anchor.onChain(20, 120000, boat(0)), 'bottom');
+        assert.strictEqual(anchor.state.exact, false);
+        assert.strictEqual(anchor.state.lon, LON);
+        // 18.91 + 2 * 7.5 + 5 = 38.9
+        assert.strictEqual(anchor.radius(true), 39);
+        anchor.setPosition(LAT, LON, 130000);
+        assert.strictEqual(anchor.state.exact, true, 'set by hand: the anchor itself');
+        assert.strictEqual(anchor.radius(true), 32);
+    });
+
+    it('did not hold: taken in until it hangs free, set again at a new place', () => {
+        const anchor = new AnchorTracker(settings, { chain: 0 });
+        anchor.onDepth(7);
+        assert.strictEqual(anchor.onChain(10, 1000, boat(0)), 'bottom');
+        assert.strictEqual(anchor.onChain(25, 2000, boat(15)), null);
+        // taken in: 7 m depth + 1 m bow - 1 m = 7 m, above that the anchor may still lie on the bottom
+        assert.strictEqual(anchor.onChain(8, 3000, boat(5)), null);
+        assert.strictEqual(anchor.onChain(3, 4000, boat(3)), 'lifted');
+        assert.strictEqual(anchor.down, true, 'it hangs under the bow');
+        assert.strictEqual(anchor.state.bottom, false);
+        assert.strictEqual(anchor.radius(true), null);
+        assert.strictEqual(anchor.onChain(2, 5000, boat(40)), null, 'lifted once');
+        assert.ok(Math.abs(anchor.state.lon - boat(3).lon) < 1e-9);
+        // 40 m further: set again
+        assert.strictEqual(anchor.onChain(12, 6000, boat(40)), 'bottom');
+        assert.ok(Math.abs(anchor.state.lon - boat(40).lon) < 1e-9, 'the new place');
+        assert.strictEqual(anchor.state.minDepth, 7);
+    });
+
+    it('a dragging anchor in deeper water is not lifted', () => {
+        const anchor = new AnchorTracker(settings, { chain: 0 });
+        anchor.onDepth(5);
+        assert.strictEqual(anchor.onChain(12, 1000, boat(0)), 'bottom');
+        anchor.onDepth(15);
+        assert.strictEqual(anchor.onChain(12, 2000, boat(80)), null, 'the same chain, deeper water');
+        assert.strictEqual(anchor.state.bottom, true);
+        assert.strictEqual(anchor.state.lon, boat(0).lon);
+    });
+});
+
+describe('track of the watch', () => {
+    const { WatchTrackRecorder, MAX_WATCH_POINTS, WATCH_TRACK_HOLD } = require('../build/lib/watchTrack');
+    const at = meters => [LAT, LON + meters / M_PER_DEG_LON];
+
+    it('records a position every 2 m, and standing still every 5 minutes', () => {
+        const rec = new WatchTrackRecorder();
+        rec.start(1000);
+        assert.strictEqual(rec.add(...at(0), 1000), true);
+        assert.strictEqual(rec.add(...at(1), 2000), false, 'only 1 m');
+        assert.strictEqual(rec.add(...at(2.5), 3000), true);
+        assert.strictEqual(rec.add(...at(2.5), 2500), false, 'older than the last one');
+        assert.strictEqual(rec.add(...at(2.6), 3000 + WATCH_TRACK_HOLD), true, 'standing: after the hold time');
+        assert.strictEqual(rec.track.points.length, 3);
+        assert.strictEqual(rec.track.since, 1000);
+        assert.strictEqual(rec.dirty, true);
+    });
+
+    it('a new watch starts a new track, a full one keeps its start', () => {
+        const rec = new WatchTrackRecorder({ since: 5, points: [[LAT, LON, 1], 'broken', [LAT, null, 2]] });
+        assert.strictEqual(rec.track.points.length, 1, 'broken points are dropped');
+        rec.start(10);
+        assert.strictEqual(rec.track.points.length, 0);
+        for (let i = 0; i <= MAX_WATCH_POINTS; i++) {
+            rec.add(...at((i % 2) * 5), 10 + i * 1000);
+        }
+        const points = rec.track.points;
+        assert.ok(points.length <= MAX_WATCH_POINTS, `${points.length}`);
+        assert.strictEqual(points[0][2], 10, 'the start stays');
+        assert.strictEqual(points[points.length - 1][2], 10 + MAX_WATCH_POINTS * 1000, 'the newest stays');
+    });
+});
+
 describe('logbook', () => {
     const { applyChanges, logbookCsv, changesCsv } = require('../build/lib/logbook');
     const { text } = require('../build/lib/texts');
@@ -815,5 +992,41 @@ describe('logbook', () => {
         );
         assert.strictEqual(text('xx', 'anchorAlarm'), 'Anchor alarm');
         assert.strictEqual(text('en', 'unknownKey'), 'unknownKey');
+    });
+});
+
+describe('place names', () => {
+    const { transliterateGreek, acceptLanguage, Geocoder, hasGreek } = require('../build/lib/places');
+
+    it('Greek in Latin letters', () => {
+        assert.strictEqual(transliterateGreek('Νυδρίου - Βασιλικής'), 'Nydriou - Vasilikis');
+        assert.strictEqual(transliterateGreek('Λευκάδα'), 'Lefkada');
+        assert.strictEqual(transliterateGreek('Ευρώπη'), 'Evropi');
+        assert.strictEqual(transliterateGreek('Μπαλί'), 'Bali', 'μπ at the start of a word');
+        assert.strictEqual(transliterateGreek('Άγιος Νικόλαος'), 'Agios Nikolaos');
+        assert.strictEqual(transliterateGreek('ΘΕΣΣΑΛΟΝΙΚΗ'), 'THESSALONIKI');
+        assert.strictEqual(transliterateGreek('Hafenstraße 1, Müllheim'), 'Hafenstraße 1, Müllheim', 'no Greek: as it is');
+        assert.strictEqual(hasGreek('Νυδρί'), true);
+        assert.strictEqual(hasGreek('Nydri'), false);
+    });
+
+    it('asks for the language of the system, then English', () => {
+        assert.strictEqual(acceptLanguage('de'), 'de,en');
+        assert.strictEqual(acceptLanguage('en'), 'en');
+        assert.strictEqual(acceptLanguage('zh-cn'), 'zh,en');
+    });
+
+    it('names without the administrative words, a cache of other languages is dropped', () => {
+        const log = { debug() {}, info() {}, warn() {}, error() {} };
+        const geocoder = new Geocoder('test', 'de', log);
+        assert.strictEqual(
+            geocoder.readable('Νυδρίου - Βασιλικής, Δημοτική Ενότητα Ελλομένου'),
+            'Nydriou - Vasilikis, Ellomenou',
+        );
+        geocoder.load({ '38.7,20.7': 'Νυδρί' });
+        const cache = geocoder.takeChanges();
+        assert.deepStrictEqual(cache, { '#version': 'de,en|2' }, 'the old cache is gone');
+        geocoder.load(cache);
+        assert.strictEqual(geocoder.takeChanges(), null, 'the own cache stays');
     });
 });

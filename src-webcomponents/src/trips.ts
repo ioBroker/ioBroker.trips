@@ -216,6 +216,33 @@ export async function loadTrack(
     return parseTrack(typeof answer?.result === 'string' ? answer.result : '');
 }
 
+/** The positions of the armed watch, as the adapter recorded them (`getWatchTrack`) */
+export interface WatchTrack {
+    /** `watch.since` of the watch they belong to */
+    since: number | null;
+    /** `[latitude, longitude, time]`, oldest first */
+    points: [number, number, number][];
+}
+
+/**
+ * The track of the watch of one object: the running one, or the last one
+ *
+ * @param socket the connection of the host
+ * @param instance e.g. `trips.0`
+ * @param object the ID of the object
+ */
+export async function loadWatchTrack(
+    socket: WebComponentSocket,
+    instance: string,
+    object: string,
+): Promise<WatchTrack> {
+    const answer = await ask<Partial<WatchTrack> | null>(socket, instance, 'getWatchTrack', { object });
+    const points = Array.isArray(answer?.points)
+        ? answer.points.filter(p => Array.isArray(p) && isNumber(p[0]) && isNumber(p[1]) && isNumber(p[2]))
+        : [];
+    return { since: isNumber(answer?.since) ? answer.since : null, points };
+}
+
 function isNumber(value: unknown): value is number {
     return typeof value === 'number' && Number.isFinite(value);
 }

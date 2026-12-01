@@ -94,6 +94,9 @@ const METER_WORDS: Record<string, ElementWordKey> = {
 const INPUT_WORDS: Record<string, ElementWordKey> = {
     odometer: 'input_odometer',
     price: 'input_price',
+    chain: 'input_chain',
+    depth: 'input_depth',
+    heading: 'input_heading',
 };
 
 /** How long "copied" is shown, in ms */
@@ -768,8 +771,73 @@ class TripsDiagnosticsElement extends TripsElement<DiagnosticsSettings> {
                 });
             }
         }
+        const anchor = w.anchor;
+        if (anchor) {
+            const decimeters = (value: number): string => `${formatNumber(value, 1, lang)} m`;
+            let depth = '—';
+            if (anchor.depth !== null) {
+                depth =
+                    anchor.minDepth !== null && anchor.minDepth < anchor.depth
+                        ? `${decimeters(anchor.depth)} · ${word('min_depth', decimeters(anchor.minDepth))}`
+                        : decimeters(anchor.depth);
+            }
+            rows.push(
+                { label: word('chain_out'), value: anchor.chain === null ? '—' : decimeters(anchor.chain) },
+                { label: word('input_depth'), value: depth },
+            );
+            if (anchor.headingId) {
+                rows.push({
+                    label: word('input_heading'),
+                    value:
+                        anchor.heading === null ? (
+                            '—'
+                        ) : (
+                            <span>
+                                {formatNumber(anchor.heading, 0, lang)}°
+                                {anchor.headingTs ? (
+                                    <span className="muted"> · {word('ago', this.#age(diag, anchor.headingTs))}</span>
+                                ) : null}
+                                {anchor.headingShown === null ? (
+                                    <span className="warn-text"> · {word('stale')}</span>
+                                ) : null}
+                            </span>
+                        ),
+                });
+            }
+            rows.push({
+                label: word('bow_to_gps'),
+                value: `${decimeters(anchor.gpsToBow)} · ${word('bow_height', decimeters(anchor.bowHeight))}`,
+            });
+            if (anchor.chain !== null && anchor.chain >= 1) {
+                const known = anchor.lat !== null && anchor.lon !== null;
+                rows.push({
+                    label: word('anchor_position'),
+                    value: known ? (
+                        <span>
+                            {formatCoordinates(anchor.lat, anchor.lon, lang)}
+                            {anchor.bottom ? null : <span className="muted"> · {word('anchor_dropped')}</span>}
+                            {anchor.exact ? null : <span className="muted"> · {word('anchor_at_antenna')}</span>}
+                        </span>
+                    ) : (
+                        <span className="muted">{word('anchor_unknown')}</span>
+                    ),
+                    warn: !known,
+                });
+            }
+        }
         rows.push(
-            { label: word('radius'), value: meters(w.radius) },
+            {
+                label: word('radius'),
+                value:
+                    anchor && w.active ? (
+                        <span>
+                            {meters(w.radius)}
+                            <span className="muted"> · {word(anchor.onAnchor ? 'around_anchor' : 'around_boat')}</span>
+                        </span>
+                    ) : (
+                        meters(w.radius)
+                    ),
+            },
             {
                 label: word('signal_minutes'),
                 value: w.signalMinutes

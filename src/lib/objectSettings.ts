@@ -2,6 +2,7 @@ import type { DistanceUnit, ObjectType, SpeedUnit, TrackedObjectConfig } from '.
 import { SPEED_UNIT_OF, toMs } from './geo';
 import type { DetectorSettings } from './tripDetector';
 import type { WatchSettings } from './watch';
+import type { AnchorSettings } from './anchor';
 
 interface TypeDefaults {
     unit: DistanceUnit;
@@ -114,7 +115,16 @@ export interface ObjectSettings {
     speedUnit: SpeedUnit;
     detector: DetectorSettings;
     watch: WatchSettings & { radius: number };
+    /** Boats: the swing radius from the chain and the depth */
+    anchor: AnchorSettings;
 }
+
+/** Meters from the water surface to the bow roller */
+export const DEFAULT_BOW_HEIGHT = 1.5;
+/** Meters from the bow roller to the GPS antenna */
+export const DEFAULT_GPS_TO_BOW = 7.5;
+/** Meters added to the swing radius: the GPS jitter */
+export const DEFAULT_ANCHOR_MARGIN = 5;
 
 export function objectSettings(config: TrackedObjectConfig): ObjectSettings {
     const type: ObjectType = TYPE_DEFAULTS[config.type] ? config.type : 'other';
@@ -159,6 +169,11 @@ export function objectSettings(config: TrackedObjectConfig): ObjectSettings {
             radius: Math.max(5, configNumber(config.watchRadius, d.watchRadius)),
             confirmFixes: 3,
             signalLostSeconds: Math.max(0, configNumber(config.watchSignalMinutes, d.watchSignalMinutes)) * 60,
+        },
+        anchor: {
+            bowHeight: Math.max(0, configNumber(config.anchorBowHeight, DEFAULT_BOW_HEIGHT)),
+            gpsToBow: Math.max(0, configNumber(config.anchorGpsDistance, DEFAULT_GPS_TO_BOW)),
+            margin: Math.max(0, configNumber(config.anchorMargin, DEFAULT_ANCHOR_MARGIN)),
         },
     };
 }

@@ -100,6 +100,44 @@ export interface DiagnosticsTrip {
     lon: number | null;
 }
 
+/** The anchor of a boat from its chain counter and the depth; meters */
+export interface DiagnosticsAnchor {
+    chainId: string;
+    /** Empty: no depth, the chain counts as lying flat */
+    depthId: string;
+    /** Chain out, null = unknown */
+    chain: number | null;
+    chainTs: number | null;
+    depth: number | null;
+    /** Smallest depth since the anchor reached the bottom: it gives the radius */
+    minDepth: number | null;
+    /** Empty: no heading, the anchor position is the one of the antenna */
+    headingId: string;
+    /** Degrees (true), null = unknown */
+    heading: number | null;
+    headingTs: number | null;
+    /** The adapter of the heading is connected (`info.connection`; true without such a state) */
+    headingOnline?: boolean;
+    /** The heading the widgets get (`anchor.heading`): null when the source is off or sent nothing for a while */
+    headingShown?: number | null;
+    /** Where the anchor is, null if unknown (the chain was out already at the start of the adapter) */
+    lat: number | null;
+    lon: number | null;
+    ts: number | null;
+    /** The position is final: the chain reached the bottom, or it was set by hand */
+    bottom: boolean;
+    /** The position is the one of the bow (moved with the heading, or set by hand), else the one of the antenna */
+    exact: boolean;
+    bowHeight: number;
+    /** From the bow roller to the GPS antenna */
+    gpsToBow: number;
+    margin: number;
+    /** Radius around the anchor, null if the chain does not reach the bottom */
+    radius: number | null;
+    /** The center of the watch is the anchor (else the boat: twice the reach of the chain) */
+    onAnchor: boolean;
+}
+
 export interface DiagnosticsObject {
     id: string;
     name: string;
@@ -159,6 +197,8 @@ export interface DiagnosticsObject {
         /** Minutes without positions that are an alarm, 0 = off */
         signalMinutes: number;
         auto: boolean;
+        /** Boats with a chain counter: the radius comes from the chain and the depth, null without */
+        anchor: DiagnosticsAnchor | null;
     };
     /** Measured consumption, null for none or an estimated one */
     meter: {
@@ -178,8 +218,11 @@ export interface DiagnosticsObject {
         last: { id: string; start: number; end: number; distance: number } | null;
     };
     odometerStart: number | null;
-    /** Further states the object reads when they are needed: the odometer of the logbook, the price of the consumption */
-    inputs: { role: 'odometer' | 'price'; id: string }[];
+    /**
+     * Further states the object reads: the odometer of the logbook, the price of the consumption, the chain counter and
+     * the depth of the anchor watch
+     */
+    inputs: { role: 'odometer' | 'price' | 'chain' | 'depth' | 'heading'; id: string }[];
 }
 
 export interface Diagnostics {

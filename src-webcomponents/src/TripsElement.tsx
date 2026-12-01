@@ -18,7 +18,14 @@ import { getWord, type Word } from './words';
 export const RETRY_DELAY = 30_000;
 
 /** The settings both elements have */
-export type TargetSettings = { instance?: string; object?: string };
+export type TargetSettings = { instance?: string; object?: string; openLarge?: boolean };
+
+/** The size of the dialog a small map opens in, in px; the host makes it smaller on a small screen */
+export const LARGE_WIDTH = 1000;
+export const LARGE_HEIGHT = 720;
+
+/** An element at least this share of the dialog in both directions opens none: it would hardly be larger */
+const LARGE_ENOUGH = 0.8;
 
 /** The instance and the object the settings name - or what to say instead */
 export type Target =
@@ -49,6 +56,12 @@ interface ObjectsLoad {
 
 export abstract class TripsElement<S extends TargetSettings> extends IobWebComponent<S> {
     protected readonly root: Root;
+
+    /** The element is the content of the dialog of {@link openLarge}: it opens no other */
+    inDialog = false;
+
+    /** The dialog of {@link openLarge} is open */
+    #large = false;
 
     #objects: ObjectsLoad | null = null;
 
@@ -189,6 +202,53 @@ export abstract class TripsElement<S extends TargetSettings> extends IobWebCompo
                     this.later(RETRY_DELAY);
                 }
             });
+    }
+
+    /**
+     * What a click on the map does: open the map large, or nothing - in the editor, in the dialog itself, when the
+     * setting is off. Whether the element is too small for that is asked at the click: the host may resize it
+     *
+     * @param title the title of the dialog
+     */
+    protected largeOnClick(title: string): (() => void) | undefined {
+        if (this.editMode || this.inDialog || this.settings.openLarge === false) {
+            return undefined;
+        }
+        return () => {
+            const { width, height } = this.getBoundingClientRect();
+            const maxWidth = Math.min(LARGE_WIDTH, window.innerWidth - 32);
+            const maxHeight = Math.min(LARGE_HEIGHT, window.innerHeight - 160);
+            if (width < maxWidth * LARGE_ENOUGH || height < maxHeight * LARGE_ENOUGH) {
+                void this.openLarge(title);
+            }
+        };
+    }
+
+    /**
+     * The same element with the same settings, large in a dialog of the host - or of the browser
+     *
+     * @param title the title of the dialog
+     */
+    protected async openLarge(title: string): Promise<void> {
+        if (this.#large || !this.socket) {
+            return;
+        }
+        this.#large = true;
+        const element = document.createElement(this.localName) as TripsElement<S>;
+        element.inDialog = true;
+        element.socket = this.socket;
+        element.theme = this.theme;
+        element.settings = { ...this.settings };
+        // the height of the dialog, and enough for a map where a host gives its content none
+        element.style.cssText =
+            'display: block; width: 100%; height: 100%; min-height: min(560px, calc(100vh - 220px));';
+        try {
+            await this.openDialog({ title, element, width: LARGE_WIDTH, height: LARGE_HEIGHT });
+        } catch (e) {
+            console.warn(`[trips] cannot open the dialog: ${e instanceof Error ? e.message : String(e)}`);
+        } finally {
+            this.#large = false;
+        }
     }
 
     /**

@@ -62,6 +62,18 @@ export function bearing(a: LatLon, b: LatLon): number {
 }
 
 /**
+ * The point `meters` away from `from` in the direction `course` (degrees, 0 = north). Flat earth: exact enough for
+ * the few meters it is used for.
+ */
+export function destination(from: LatLon, course: number, meters: number): LatLon {
+    const c = course * RAD;
+    return {
+        lat: from.lat + (meters * Math.cos(c)) / EARTH_RADIUS / RAD,
+        lon: from.lon + (meters * Math.sin(c)) / (EARTH_RADIUS * Math.cos(from.lat * RAD)) / RAD,
+    };
+}
+
+/**
  * A usable position: inside the valid range and not 0/0, which many receivers report without a fix.
  */
 export function isValidLatLon(lat: unknown, lon: unknown): boolean {

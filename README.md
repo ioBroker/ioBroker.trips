@@ -137,10 +137,46 @@ outside, the alarm comes again. `watch.signalLost` is set when no position came 
 - `watch.latitude`/`.longitude` can be corrected by hand, e.g. to the real position of the anchor ahead of the boat.
 - `watch.distance` is the current distance from the center, `watch.maxDistance` the swing circle: the farthest
   position, without single outliers.
+- While the watch is armed its track is recorded: a position every 2 m (standing still: every 5 minutes), up to
+  5000 positions - a longer watch thins out its older part, so it stays covered from its start. Stored in
+  `<object>/watchTrack.json`, so it survives a restart, and read by the anchor widget with the message
+  `getWatchTrack` (`{ object }` → `{ since, points: [[lat, lon, ts], ...], active }`). A new watch starts a new
+  track; positions in a privacy zone are not recorded.
 - **Boats** never end the watch by themselves, also not when the engine runs (charging at anchor). Switch it off by
   hand.
 - **Cars**: the ignition ends the watch. A car that is moved without the ignition (towed away) gives the alarm.
 - `Start the watch at the end of each trip` switches it on automatically at the place where the trip ended.
+- **Boats with a chain counter**: with a state of the chain out (meters) and the depth, the watch sets its radius
+  itself. The chain, stretched from the bow roller to the anchor, reaches `√(chain² − (depth + bow height)²)`. The
+  boat lies head to the anchor, so the GPS antenna swings the distance from the bow roller to the antenna further
+  out; the margin covers the GPS jitter. The center is the anchor: the position where the chain reached the bottom
+  (more chain out than depth + bow height). The depth is the smallest one since then, so a falling tide enlarges the
+  circle. Paying out or taking in chain changes the radius of the running watch.
+    - Settings of the object: height of the bow roller above the water (default 1.5 m), bow roller to GPS antenna
+      (default 7.5 m), margin (default 5 m), and the states of the chain, the depth and the heading.
+    - The anchor falls at the bow, not at the antenna: with a heading not older than 1 minute the recorded
+      position is moved forward to the bow. Radius = reach + bow to antenna + margin.
+      Example: 30 m chain, 7.2 m depth, 1.5 m bow roller, 7.5 m to the antenna: 28.7 + 7.5 + 5 = 42 m.
+    - Without a heading the anchor position is the one of the antenna; the anchor may lie up to the bow distance
+      away, so the radius gets it once more: reach + 2 × bow to antenna + margin.
+    - Empty fields with a nmea source: the chain counter set in the nmea instance (`Chain length`), its depth
+      (`waterDepth.waterDepthTrue`) and its heading (`vesselHeading.headingTrue`, else `vesselHeading.heading`).
+    - If the chain was out already when the adapter started, the anchor position is not known: the center is the
+      boat and the radius twice the reach of the chain plus the bow distance. Write the anchor position to
+      `watch.latitude`/`.longitude` and the radius becomes the one around the anchor.
+    - A radius written to `watch.radius` by hand stays until the chain or the depth changes.
+    - With `Start the watch at the end of each trip` the watch starts when the anchor lies on the bottom (without a
+      depth state: when it leaves the bow roller), and the trip ends there - not only after 30 minutes standing, which
+      a boat swinging on a long chain may never reach. Anchor up (chain below 1 m) ends the watch.
+    - The anchor did not hold: taking the chain in until the anchor hangs free (1 m less than depth + bow height)
+      pauses the watch; the next time the chain reaches the bottom it starts again around the new place. So does a
+      watch started by hand, if the anchor goes down again within 30 minutes. Each start and end goes to the
+      messenger.
+    - A chain counter that falls by more than 5 m at once (reset, restarted script) does not end the watch: the log
+      warns, switch it off by hand. A dragging anchor that reaches deeper water does not count as lifted.
+    - States for widgets: `anchor.chain`, `anchor.depth`, `anchor.heading`, `anchor.latitude`/`.longitude` (where
+      the anchor lies, empty if not known), `anchor.reach` and `anchor.gpsToBow`.
+    - The diagnostics tab shows the chain, the depth, the anchor position and where the radius comes from.
 - The alarms go to the messenger of the notifications (can be switched off per object).
 
 ## Logbook
@@ -212,15 +248,30 @@ The adapter adds the tab **Trips** to admin (from admin 8.3.11):
 
 ## Widgets
 
-The adapter brings two web components for hosts that load the widgets of adapters (`common.webComponents`). React
+The adapter brings web components for hosts that load the widgets of adapters (`common.webComponents`). React
 comes from the host, Leaflet is included.
 
 - **Trip map** (`<iob-trips-map>`): the running trip with the current position, live, or the last trip. With
   distance, duration and average speed, the stops and a dark theme.
 - **Trip list** (`<iob-trips-list>`): the last trips with distance, duration, consumption and cost. A click opens the
   trip on a map; the host can take over the click with the event `trips-list-click`.
+- **Anchor watch** (`<iob-trips-anchor>`): the watch of a boat (or any object) on a map: the alarm circle, the anchor
+  (or the watched position), the swing circle so far, the boat as an arrow in its heading and its track since the
+  watch started. Above the map the distance, the radius, the max. distance, the chain out, the depth, the heading
+  and the bearing from the anchor to the boat; red and blinking on alarm. Buttons to arm and end the watch and to
+  acknowledge the alarm (setting `showButtons`). Without a measured heading the boat points to the anchor; a heading
+  whose adapter is disconnected (`nmea.0.info.connection` false) or that sent nothing for 5 minutes counts as none
+  (`anchor.heading` is empty), its last value stays in the state of that adapter.
+- **Overview** (`<iob-trips-overview>`): for each object (or the one of the settings) the trip map with the running or
+  the last trip, and beside it the anchor watch while it is armed or its alarm is on; without a watch the map takes
+  the whole width, narrow the watch is below the map.
+- **Overview**, **trip browser** and **diagnostics** (`<iob-trips-overview>`, `<iob-trips-browser>`,
+  `<iob-trips-diagnostics>`): the three pages of the admin tab, usable in vis as well.
 
-Both have the settings instance, object and the tile server (default: OpenStreetMap). The sources are in
+A small trip map or anchor watch - a tile in devices, a widget in vis - opens large in a dialog of the host on a
+click on the map (not after dragging it); setting `openLarge`.
+
+All have the settings instance, object and the tile server (default: OpenStreetMap). The sources are in
 `src-webcomponents`, built with `npm run build:wc` into `admin/webcomponents`.
 
 ## Places and privacy
@@ -233,6 +284,9 @@ do not log them with a history adapter if that matters.
 
 **Reverse geocoding** (off by default) asks OpenStreetMap Nominatim for the address of the start and the destination
 outside the places. This sends these positions to openstreetmap.org. The answers are cached.
+Names come in the language of the system, else in English (`Accept-Language: de,en`); a name that only exists in
+Greek is written in Latin letters (`Νυδρί` → `Nydri`), unless the system language is Greek. Trips named in Greek
+before are renamed once at the start.
 
 With `Delete tracks after` the tracks and all coordinates of older trips are deleted; distances, durations and costs
 stay for the statistics.
@@ -260,6 +314,16 @@ watch go to the same messenger.
 * (@GermanBluefox) measured consumption (counter, level/SoC, flow), share under sail for boats, anchor/position watch, logbook with change log and CSV export
 * (@GermanBluefox) widgets: trip map and trip list
 * (@GermanBluefox) admin tab with the trips on a map and a diagnosis of the sources; serial-gps: the fix quality confirms the position of a standing receiver
+* (@GermanBluefox) anchor watch: radius from the chain counter and the depth, the center at the anchor; height of the bow roller and distance from the bow to the GPS antenna, the anchor moved to the bow with the heading
+* (@GermanBluefox) widget "Anchor watch" (`iob-trips-anchor`): circle, anchor, boat in its heading, distance, chain, depth and bearing, buttons to arm the watch and to acknowledge the alarm
+* (@GermanBluefox) track of the anchor watch: recorded by the adapter, shown in the anchor widget
+* (@GermanBluefox) maps without the "Leaflet" prefix in the attribution
+* (@GermanBluefox) logbook: place names in the language of the system or in English, Greek in Latin letters
+* (@GermanBluefox) trip map and anchor watch: a click on a small map opens it large in a dialog
+* (@GermanBluefox) anchor watch: no heading while nmea is disconnected or silent - the boat then points to the anchor
+* (@GermanBluefox) dark theme: the map is dimmed with its own colors instead of inverted
+* (@GermanBluefox) admin tab "Overview" and widget `iob-trips-overview`: the running or last trip of each object, and beside it the watch while it is armed
+* (@GermanBluefox) anchor watch starts when the anchor lies on the bottom and ends the trip there, ends with anchor up, pauses while an anchor that did not hold is set again
 
 ## License
 

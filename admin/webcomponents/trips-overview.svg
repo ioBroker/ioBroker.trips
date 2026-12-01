@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+    <defs>
+        <clipPath id="left">
+            <rect x="20" y="60" width="290" height="380" rx="30"/>
+        </clipPath>
+        <clipPath id="right">
+            <rect x="330" y="60" width="150" height="380" rx="30"/>
+        </clipPath>
+    </defs>
+    <g clip-path="url(#left)">
+        <rect x="20" y="60" width="290" height="380" fill="#eef2e6"/>
+        <path d="M20 370c60-30 110 20 170-10s90-40 120-20v110H20z" fill="#b8d4ee"/>
+        <path d="M70 380c30-80 0-120 70-150s80 0 110-60 30-40 40-30" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M70 380c30-80 0-120 70-150s80 0 110-60 30-40 40-30" stroke="#1976d2" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="70" cy="380" r="22" fill="#2e7d32" stroke="#fff" stroke-width="8"/>
+        <circle cx="290" cy="140" r="22" fill="#d32f2f" stroke="#fff" stroke-width="8"/>
+    </g>
+    <g clip-path="url(#right)">
+        <rect x="330" y="60" width="150" height="380" fill="#b8d4ee"/>
+        <circle cx="405" cy="250" r="58" fill="#1976d2" fill-opacity="0.15" stroke="#1976d2" stroke-width="8" stroke-dasharray="18 12"/>
+        <path d="M405 222v56M385 238h40M380 262c8 18 42 18 50 0" stroke="#00488a" stroke-width="10" stroke-linecap="round" fill="none"/>
+        <circle cx="405" cy="216" r="9" fill="none" stroke="#00488a" stroke-width="8"/>
+    </g>
+    <rect x="20" y="60" width="290" height="380" rx="30" fill="none" stroke="#00488a" stroke-width="12"/>
+    <rect x="330" y="60" width="150" height="380" rx="30" fill="none" stroke="#00488a" stroke-width="12"/>
+</svg>

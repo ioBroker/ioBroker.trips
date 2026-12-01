@@ -6,12 +6,20 @@
  */
 
 /** Name of a component: the mode of its build and the base name of its files */
-export type ComponentName = 'trips-map' | 'trips-list' | 'trips-browser' | 'trips-diagnostics';
+export type ComponentName =
+    'trips-map' | 'trips-list' | 'trips-browser' | 'trips-diagnostics' | 'trips-anchor' | 'trips-overview';
 
-export const COMPONENT_NAMES: ComponentName[] = ['trips-map', 'trips-list', 'trips-browser', 'trips-diagnostics'];
+export const COMPONENT_NAMES: ComponentName[] = [
+    'trips-map',
+    'trips-list',
+    'trips-browser',
+    'trips-diagnostics',
+    'trips-anchor',
+    'trips-overview',
+];
 
 /*
- * trips-browser and trips-diagnostics are made for the tab of the adapter in admin (a jsonConfig `custom` item
+ * trips-overview, trips-browser and trips-diagnostics are made for the tab of the adapter in admin (a jsonConfig `custom` item
  * with `webComponent`), and are listed for vis as well.
  */
 
@@ -33,12 +41,20 @@ export const BROWSER_TAG = 'iob-trips-browser';
 /** `<iob-trips-diagnostics>`: what the adapter reads from where and what it made of it */
 export const DIAGNOSTICS_TAG = 'iob-trips-diagnostics';
 
+/** `<iob-trips-anchor>`: the anchor watch on a map, with the buttons to arm it and to acknowledge the alarm */
+export const ANCHOR_TAG = 'iob-trips-anchor';
+
+/** `<iob-trips-overview>`: the running or last trip of each object, and its watch while it is armed */
+export const OVERVIEW_TAG = 'iob-trips-overview';
+
 /** The tag of each component */
 export const TAGS: Record<ComponentName, string> = {
     'trips-map': MAP_TAG,
     'trips-list': LIST_TAG,
     'trips-browser': BROWSER_TAG,
     'trips-diagnostics': DIAGNOSTICS_TAG,
+    'trips-anchor': ANCHOR_TAG,
+    'trips-overview': OVERVIEW_TAG,
 };
 
 /** The built module, next to its manifest */
@@ -86,6 +102,8 @@ export type MapSettings = {
     showInfo?: boolean;
     /** The stops of the trip as markers */
     showStops?: boolean;
+    /** A click on the map shows it large in a dialog, when the element is smaller than that */
+    openLarge?: boolean;
 };
 
 /** The values of the settings of `<iob-trips-list>`; a setting without a value is missing */
@@ -113,6 +131,27 @@ export type DiagnosticsSettings = {
     instance?: string;
     /** Empty: all objects */
     object?: string;
+};
+
+/** The values of the settings of `<iob-trips-anchor>` */
+export type AnchorSettings = {
+    instance?: string;
+    object?: string;
+    /** The buttons to arm the watch and to acknowledge the alarm */
+    showButtons?: boolean;
+    /** A click on the map shows it large in a dialog, when the element is smaller than that */
+    openLarge?: boolean;
+    tileUrl?: string;
+    attribution?: string;
+};
+
+/** The values of the settings of `<iob-trips-overview>` */
+export type OverviewSettings = {
+    instance?: string;
+    /** Empty: all objects */
+    object?: string;
+    tileUrl?: string;
+    attribution?: string;
 };
 
 /** The browser reads the trips in pages of this size */

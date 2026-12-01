@@ -2,6 +2,25 @@
     "i18n": true,
     "type": "tabs",
     "items": {
+        "_overview": {
+            "type": "panel",
+            "label": "Overview",
+            "items": {
+                "_overview": {
+                    "type": "custom",
+                    "webComponent": "webcomponents/trips-overview.json",
+                    "settings": {
+                        "instance": "trips.${_instance}"
+                    },
+                    "height": "calc(100vh - 160px)",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                }
+            }
+        },
         "_trips": {
             "type": "panel",
             "label": "Trips",

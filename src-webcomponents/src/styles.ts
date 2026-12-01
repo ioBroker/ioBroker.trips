@@ -117,9 +117,12 @@ const MAP = `
     font-family: inherit;
     color: var(--iob-text);
 }
-/* the tiles of a light map, made dark for a dark theme */
+/*
+ * the tiles of a light map, dimmed for a dark theme: the colors stay the ones of the map (water blue, forest green),
+ * inverting them would turn roads black and land into strange colors
+ */
 .map-view.dark .leaflet-tile-pane {
-    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6);
+    filter: brightness(0.62) contrast(1.08) saturate(0.85);
 }
 .leaflet-bar,
 .leaflet-touch .leaflet-bar {
@@ -888,3 +891,239 @@ table {
 
 /** `<iob-trips-diagnostics>` */
 export const DIAGNOSTICS_STYLES = `${COMMON}${BASE}${DIAGNOSTICS}`;
+
+/** `<iob-trips-anchor>`: the circle, the anchor, the boat, the buttons */
+const ANCHOR = `
+.anchor-circle {
+    stroke: var(--iob-primary);
+    fill: var(--iob-primary);
+    fill-opacity: 0.08;
+}
+.anchor-circle.inactive {
+    stroke: var(--iob-text-secondary);
+    fill-opacity: 0.03;
+}
+.anchor-circle.alarm {
+    stroke: var(--iob-error);
+    fill: var(--iob-error);
+    fill-opacity: 0.18;
+    animation: anchor-blink 1s ease-in-out infinite;
+}
+@keyframes anchor-blink {
+    50% {
+        fill-opacity: 0.04;
+    }
+}
+.anchor-swing {
+    stroke: var(--iob-warning);
+    stroke-opacity: 0.9;
+}
+.anchor-line {
+    stroke: var(--iob-text-secondary);
+}
+.anchor-trail {
+    /* yellow: stands out on the water and is not the blue of the boat */
+    stroke: #ffd600;
+    stroke-opacity: 0.9;
+}
+.anchor-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--iob-paper);
+    color: var(--iob-text);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.anchor-mark svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+}
+.anchor-mark.center {
+    background: transparent;
+    box-shadow: none;
+}
+.anchor-mark .center-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--iob-text);
+    border: 2px solid var(--iob-paper);
+}
+.anchor-boat {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.anchor-boat .boat-arrow {
+    display: flex;
+    width: 24px;
+    height: 36px;
+    transform-origin: 50% 50%;
+}
+.anchor-boat svg {
+    width: 24px;
+    height: 36px;
+    fill: var(--iob-primary);
+    stroke: var(--iob-paper);
+    stroke-width: 2;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+.anchor-boat.estimated svg {
+    fill: color-mix(in srgb, var(--iob-primary) 55%, var(--iob-text-secondary));
+}
+.anchor-boat.alarm svg {
+    fill: var(--iob-error);
+}
+.anchor-boat .boat-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--iob-primary);
+    border: 3px solid var(--iob-paper);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.anchor-info.alarm {
+    background: color-mix(in srgb, var(--iob-error) 85%, var(--iob-paper));
+    color: #fff;
+}
+.anchor-info.alarm .info-status,
+.anchor-info.alarm .info-label {
+    color: #fff;
+}
+.anchor-info.alarm .info-status {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.anchor-info.warn .info-status {
+    color: var(--iob-warning);
+    font-weight: 600;
+}
+.live-dot.warn {
+    background: var(--iob-warning);
+}
+.anchor-buttons {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    z-index: 1000;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+}
+.anchor-button {
+    padding: 8px 14px;
+    border: none;
+    border-radius: calc(var(--iob-border-radius, 4px) * 2);
+    background: var(--iob-paper);
+    color: var(--iob-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+}
+.anchor-button.on {
+    background: var(--iob-primary);
+    color: var(--iob-primary-contrast, #fff);
+}
+.anchor-button.alarm {
+    background: var(--iob-error);
+    color: #fff;
+}
+.anchor-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+.anchor-empty {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 900;
+    transform: translate(-50%, -50%);
+    padding: 6px 10px;
+    border-radius: calc(var(--iob-border-radius, 4px) * 2);
+    background: color-mix(in srgb, var(--iob-paper) 90%, transparent);
+    color: var(--iob-text-secondary);
+    font-size: 12px;
+}
+@container (max-height: 160px) or (max-width: 220px) {
+    .anchor-buttons {
+        display: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .anchor-circle.alarm {
+        animation: none;
+    }
+}
+`;
+
+/** `<iob-trips-anchor>` */
+export const ANCHOR_STYLES = `${COMMON}${BASE}${LEAFLET_CSS}${MAP}${ANCHOR}`;
+
+/** The overview: the map and the watch side by side, each one an element with a shadow root of its own */
+const OVERVIEW = `
+.root.overview {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+}
+.overview-row {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.several .overview-row {
+    flex: 0 0 auto;
+    height: max(420px, 60cqh);
+}
+.overview-title {
+    flex: 0 0 auto;
+    font-weight: 500;
+    font-size: 15px;
+    padding: 0 2px;
+}
+.overview-cells {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 12px;
+}
+.watching .overview-cells {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+.overview-cell {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    border: 1px solid var(--frame);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.overview-cell > * {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+@container (max-width: 720px) {
+    .watching .overview-cells {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .several .watching {
+        height: max(720px, 100cqh);
+    }
+}
+`;
+
+/** `<iob-trips-overview>`: the map and the anchor bring their own styles */
+export const OVERVIEW_STYLES = `${COMMON}${BASE}${OVERVIEW}`;

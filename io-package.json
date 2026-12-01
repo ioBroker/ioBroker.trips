@@ -173,6 +173,50 @@
           "width": 760,
           "height": 600
         }
+      },
+      {
+        "manifest": "webcomponents/trips-anchor.json",
+        "tag": "iob-trips-anchor",
+        "name": {
+          "en": "Anchor watch",
+          "de": "Ankerwache",
+          "ru": "Якорная вахта",
+          "pt": "Vigia da âncora",
+          "nl": "Ankerwacht",
+          "fr": "Veille d'ancre",
+          "it": "Guardia all'ancora",
+          "es": "Guardia de fondeo",
+          "pl": "Wachta kotwiczna",
+          "uk": "Якірна вахта",
+          "zh-cn": "锚泊值守"
+        },
+        "icon": "trips-anchor.svg",
+        "size": {
+          "width": 400,
+          "height": 400
+        }
+      },
+      {
+        "manifest": "webcomponents/trips-overview.json",
+        "tag": "iob-trips-overview",
+        "name": {
+          "en": "Trips overview",
+          "de": "Fahrten-Übersicht",
+          "ru": "Сводка поездок",
+          "pt": "Visão geral das viagens",
+          "nl": "Ritten nu",
+          "fr": "Aperçu des trajets",
+          "it": "Panoramica dei viaggi",
+          "es": "Resumen de viajes",
+          "pl": "Przegląd podróży",
+          "uk": "Зведення поїздок",
+          "zh-cn": "行程概览"
+        },
+        "icon": "trips-overview.svg",
+        "size": {
+          "width": 900,
+          "height": 500
+        }
       }
     ],
     "adminTab": {

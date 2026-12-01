@@ -175,6 +175,23 @@
                     "zh-cn": "显示停留点"
                 }
             },
+            "openLarge": {
+                "type": "checkbox",
+                "default": true,
+                "label": {
+                    "en": "A click on the map opens it large",
+                    "de": "Klick auf die Karte öffnet sie groß",
+                    "ru": "Щелчок по карте открывает её крупно",
+                    "pt": "Um clique no mapa abre-o em grande",
+                    "nl": "Een klik op de kaart opent hem groot",
+                    "fr": "Un clic sur la carte l’ouvre en grand",
+                    "it": "Un clic sulla mappa la apre in grande",
+                    "es": "Un clic en el mapa lo abre en grande",
+                    "pl": "Kliknięcie mapy otwiera ją w dużym oknie",
+                    "uk": "Клацання по карті відкриває її великою",
+                    "zh-cn": "点击地图放大显示"
+                }
+            },
             "_map": {
                 "type": "header",
                 "text": {

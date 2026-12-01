@@ -103,6 +103,19 @@ const DIAGNOSTICS_WORDS = [
     'further_states',
     'input_odometer',
     'input_price',
+    'input_chain',
+    'input_depth',
+    'input_heading',
+    'bow_to_gps',
+    'bow_height',
+    'anchor_at_antenna',
+    'chain_out',
+    'min_depth',
+    'anchor_position',
+    'anchor_unknown',
+    'anchor_dropped',
+    'around_anchor',
+    'around_boat',
     'detector',
     'phase',
     'moving_since',
@@ -171,12 +184,41 @@ const DIAGNOSTICS_WORDS = [
     'type',
 ] as const;
 
+const ANCHOR_WORDS = [
+    ...HINT_WORDS,
+    'fit',
+    'position',
+    'since',
+    'alarm',
+    'signal_lost',
+    'radius',
+    'max_distance',
+    'chain_out',
+    'input_depth',
+    'input_heading',
+    'centre',
+    'anchor',
+    'watch_on',
+    'watch_off',
+    'watch_start',
+    'watch_stop',
+    'acknowledge',
+    'distance_now',
+    'bearing_from_anchor',
+    'bearing_from_center',
+    'no_position',
+] as const;
+
 /** A word an element shows */
 export type ElementWordKey =
     | (typeof MAP_WORDS)[number]
     | (typeof LIST_WORDS)[number]
     | (typeof BROWSER_WORDS)[number]
-    | (typeof DIAGNOSTICS_WORDS)[number];
+    | (typeof DIAGNOSTICS_WORDS)[number]
+    | (typeof ANCHOR_WORDS)[number];
+
+/** The overview contains the map and the anchor element */
+const OVERVIEW_WORDS = [...new Set<WordKey>([...MAP_WORDS, ...ANCHOR_WORDS])];
 
 /** The words compiled into the module of each component */
 export const COMPONENT_WORDS: Record<ComponentName, readonly WordKey[]> = {
@@ -184,4 +226,6 @@ export const COMPONENT_WORDS: Record<ComponentName, readonly WordKey[]> = {
     'trips-list': LIST_WORDS,
     'trips-browser': BROWSER_WORDS,
     'trips-diagnostics': DIAGNOSTICS_WORDS,
+    'trips-anchor': ANCHOR_WORDS,
+    'trips-overview': OVERVIEW_WORDS,
 };

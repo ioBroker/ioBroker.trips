@@ -71,6 +71,18 @@ export interface TrackedObjectConfig {
     watchSignalMinutes: ConfigNumber;
     /** Send the alarms of the watch to the messenger */
     watchNotify: boolean;
+    /** Boats: state with the meters of chain out (chain counter), empty = the one of the nmea source, if set there */
+    anchorChainId: string;
+    /** Boats: state with the depth in meters, empty = the depth of the nmea source */
+    anchorDepthId: string;
+    /** Boats: state with the heading in degrees (true), empty = the heading of the nmea source */
+    anchorHeadingId: string;
+    /** Boats: meters from the water surface to the bow roller, empty = 1.5 */
+    anchorBowHeight: ConfigNumber;
+    /** Boats: meters from the bow roller to the GPS antenna, empty = 7.5 */
+    anchorGpsDistance: ConfigNumber;
+    /** Boats: meters added to the swing radius for the GPS jitter, empty = 5 */
+    anchorMargin: ConfigNumber;
 
     /** Logbook: kind, purpose and partner per trip, export as CSV */
     logbook: boolean;

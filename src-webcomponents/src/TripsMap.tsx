@@ -258,6 +258,7 @@ class TripsMapElement extends TripsElement<MapSettings> {
             attribution: attributionHtml(settings.attribution),
             showStops: settings.showStops !== false,
             padTop: showInfo ? INFO_HEIGHT : 0,
+            onClick: this.largeOnClick(object.name),
             word,
             lang,
         };

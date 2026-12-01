@@ -70,6 +70,7 @@ function settings(name: ComponentName, word: ManifestWord): WebComponentManifest
                     },
                     showInfo: { type: 'checkbox', default: true, label: word('show_info') },
                     showStops: { type: 'checkbox', default: true, label: word('show_stops') },
+                    openLarge: { type: 'checkbox', default: true, label: word('open_large') },
                     ...map,
                 },
             };
@@ -105,6 +106,28 @@ function settings(name: ComponentName, word: ManifestWord): WebComponentManifest
                     object: { ...object, help: word('object_help_all') },
                 },
             };
+
+        case 'trips-anchor':
+            return {
+                type: 'panel',
+                items: {
+                    instance,
+                    object,
+                    showButtons: { type: 'checkbox', default: true, label: word('show_buttons') },
+                    openLarge: { type: 'checkbox', default: true, label: word('open_large') },
+                    ...map,
+                },
+            };
+
+        case 'trips-overview':
+            return {
+                type: 'panel',
+                items: {
+                    instance,
+                    object: { ...object, help: word('object_help_all') },
+                    ...map,
+                },
+            };
     }
 }
 
@@ -117,6 +140,8 @@ const SIZES: Record<ComponentName, { width: number; height: number }> = {
     'trips-list': { width: 360, height: 320 },
     'trips-browser': { width: 900, height: 600 },
     'trips-diagnostics': { width: 760, height: 600 },
+    'trips-anchor': { width: 400, height: 400 },
+    'trips-overview': { width: 900, height: 500 },
 };
 
 /** Name and description of each one in the dictionary */
@@ -125,6 +150,8 @@ const TEXTS: Record<ComponentName, { name: WordKey; description: WordKey }> = {
     'trips-list': { name: 'list_name', description: 'list_description' },
     'trips-browser': { name: 'browser_name', description: 'browser_description' },
     'trips-diagnostics': { name: 'diagnostics_name', description: 'diagnostics_description' },
+    'trips-anchor': { name: 'anchor_name', description: 'anchor_description' },
+    'trips-overview': { name: 'overview_name', description: 'overview_description' },
 };
 
 /**

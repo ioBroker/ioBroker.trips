@@ -2,7 +2,7 @@ import { Adapter, type AdapterOptions } from '@iobroker/adapter-core';
 import type { TrackedObjectConfig, TripsAdapterConfig } from './types';
 import { distance, fromMs, METERS_PER_UNIT, simplify } from './lib/geo';
 import { CO2_DEFAULTS, configNumber, objectSettings, type ObjectSettings } from './lib/objectSettings';
-import { findPlace, Geocoder, isPrivate, parsePlaces, type Place } from './lib/places';
+import { findPlace, Geocoder, hasGreek, isPrivate, parsePlaces, type Place } from './lib/places';
 import { Fusion, resolveSource, SourceAssembler } from './lib/source';
 import { TripStore } from './lib/storage';
 import {
@@ -26,6 +26,8 @@ import {
 import { toGeoJson, toGpx } from './lib/export';
 import { ConsumptionMeter, type MeterMode, type MeterState } from './lib/meter';
 import { PositionWatch, type WatchEvent, type WatchState } from './lib/watch';
+import { AnchorTracker, type AnchorEvent, type AnchorState } from './lib/anchor';
+import { WatchTrackRecorder, type WatchTrack } from './lib/watchTrack';
 import {
     applyChanges,
     changesCsv,
@@ -50,12 +52,18 @@ import type {
 const TICK_MS = 5000;
 /** A running trip is saved this often, so it survives a restart */
 const CHECKPOINT_MS = 60000;
+/** The track of the watch is saved this often while it grows, so it survives a restart */
+const WATCH_TRACK_SAVE_MS = 120_000;
 /** Shorter trips are discarded (moved the car in the driveway, GPS drift), unless started by hand */
 const MIN_TRIP_DISTANCE = 100;
 /** Meters: tolerance of the track simplification before it is stored */
 const TRACK_TOLERANCE = 2;
 /** Live states are written at least this often while no trip runs */
 const IDLE_LIVE_MS = 60000;
+/** Meters: a chain counter that falls more than this in one value was reset, the anchor did not come up */
+const CHAIN_STEP_MAX = 5;
+/** The anchor ended the watch (up, or lifted to set it again): set again within this time, the watch starts again */
+const WATCH_RESUME_MS = 30 * 60000;
 
 /** current.json: the running trip, so that it survives a restart */
 interface Checkpoint {
@@ -76,6 +84,24 @@ interface ObjectRuntime {
     fusion: Fusion;
     /** Anchor watch (boats), theft watch (cars) */
     watch: PositionWatch;
+    /** The positions while the watch is armed */
+    watchTrack: WatchTrackRecorder;
+    /** Wall clock the watch track was saved */
+    watchTrackSaved: number;
+    /** Boats with a chain counter: where the anchor is and how far the boat can swing */
+    anchor: AnchorTracker | null;
+    /** State with the meters of chain out */
+    anchorChainId: string;
+    /** State with the depth, empty if none */
+    anchorDepthId: string;
+    /** State with the heading, empty if none */
+    anchorHeadingId: string;
+    /** `info.connection` of the adapter of the heading, empty if it has none */
+    anchorHeadingOnlineId: string;
+    /** The values of the `anchor.*` states as last written, so that a heading at 10 Hz does not read the DB */
+    anchorWritten: Record<string, ioBroker.StateValue>;
+    /** Time the anchor ended the watch (up or lifted): setting it again soon after starts the watch again */
+    watchEndedByAnchor: number;
     /** Measured consumption from a state of the vehicle */
     meter: ConsumptionMeter | null;
     /** Odometer at the start of the running trip */
@@ -111,6 +137,10 @@ export class TripsAdapter extends Adapter {
     private runtimes: Record<string, ObjectRuntime> = {};
     private sourcesByState: Record<string, SourceAssembler[]> = {};
     private metersByState: Record<string, ObjectRuntime[]> = {};
+    private anchorsByState: Record<
+        string,
+        { rt: ObjectRuntime; role: 'chain' | 'depth' | 'heading' | 'headingOnline' }[]
+    > = {};
     private places: Place[] = [];
     private home: Place | null = null;
     private store!: TripStore;
@@ -167,6 +197,12 @@ export class TripsAdapter extends Adapter {
         }
 
         await this.initSources();
+        await this.initAnchors();
+        for (const rt of Object.values(this.runtimes)) {
+            this.relabelTrips(rt).catch(e =>
+                this.log.warn(`${rt.config.name}: cannot rename the places: ${e.message}`),
+            );
+        }
 
         if (!Object.keys(this.runtimes).length) {
             this.log.warn('No objects configured. Add an object and at least one source in the settings');
@@ -223,6 +259,15 @@ export class TripsAdapter extends Adapter {
             sources: [],
             fusion: null as unknown as Fusion,
             watch: null as unknown as PositionWatch,
+            watchTrack: null as unknown as WatchTrackRecorder,
+            watchTrackSaved: 0,
+            anchor: null,
+            anchorChainId: '',
+            anchorDepthId: '',
+            anchorHeadingId: '',
+            anchorHeadingOnlineId: '',
+            anchorWritten: {},
+            watchEndedByAnchor: 0,
             meter: meterStateId
                 ? new ConsumptionMeter(
                       mode,
@@ -274,6 +319,11 @@ export class TripsAdapter extends Adapter {
 
         await this.createObjectStates(rt);
         rt.watch = new PositionWatch(settings.watch, settings.watch.radius, await this.readWatch(rt));
+        rt.watchTrack = new WatchTrackRecorder(await this.store.readJson<Partial<WatchTrack>>(`${id}/watchTrack.json`));
+        if (rt.watch.state.active && rt.watchTrack.track.since !== rt.watch.state.since) {
+            // a watch from before this version, or the file was lost
+            rt.watchTrack.start(rt.watch.state.since);
+        }
         await this.writeWatch(rt);
         const last = rt.trips[rt.trips.length - 1];
         if (last) {
@@ -395,6 +445,332 @@ export class TripsAdapter extends Adapter {
         }
     }
 
+    /**
+     * Boats with a chain counter: the anchor watch takes the radius from the chain and the depth, and the center from
+     * where the anchor went down. Without own states the ones of the nmea source are used: the chain counter set in
+     * its instance and its depth.
+     */
+    private async initAnchors(): Promise<void> {
+        for (const rt of Object.values(this.runtimes)) {
+            if (rt.settings.type !== 'boat') {
+                continue;
+            }
+            const nmea = rt.sources.find(s => s.source.type === 'nmea')?.source.label || '';
+            let chainId = (rt.config.anchorChainId || '').trim();
+            let depthId = (rt.config.anchorDepthId || '').trim();
+            let headingId = (rt.config.anchorHeadingId || '').trim();
+            if (!chainId && nmea) {
+                const instance = await this.getForeignObjectAsync(`system.adapter.${nmea}`);
+                const id: unknown = instance?.native?.chainLength;
+                chainId = typeof id === 'string' ? id.trim() : '';
+            }
+            if (!chainId) {
+                continue;
+            }
+            if (!depthId && nmea) {
+                for (const id of [`${nmea}.waterDepth.waterDepthTrue`, `${nmea}.waterDepth.depth`]) {
+                    if (await this.getForeignObjectAsync(id)) {
+                        depthId = id;
+                        break;
+                    }
+                }
+            }
+            if (!headingId && nmea) {
+                // true heading (with the magnetic variation) before the raw one
+                for (const id of [`${nmea}.vesselHeading.headingTrue`, `${nmea}.vesselHeading.heading`]) {
+                    if (await this.getForeignObjectAsync(id)) {
+                        headingId = id;
+                        break;
+                    }
+                }
+            }
+            rt.anchorChainId = chainId;
+            rt.anchorDepthId = depthId;
+            rt.anchorHeadingId = headingId;
+            rt.anchor = new AnchorTracker(
+                rt.settings.anchor,
+                await this.store.readJson<Partial<AnchorState>>(`${rt.id}/anchor.json`),
+            );
+            (this.anchorsByState[chainId] ||= []).push({ rt, role: 'chain' });
+            if (depthId) {
+                (this.anchorsByState[depthId] ||= []).push({ rt, role: 'depth' });
+            }
+            if (headingId) {
+                (this.anchorsByState[headingId] ||= []).push({ rt, role: 'heading' });
+                // `nmea.0.vesselHeading.headingTrue` → `nmea.0.info.connection`: off, its last heading stays
+                const instance = headingId.match(/^([^.]+\.\d+)\./)?.[1];
+                const onlineId = instance ? `${instance}.info.connection` : '';
+                if (onlineId && (await this.getForeignObjectAsync(onlineId))) {
+                    rt.anchorHeadingOnlineId = onlineId;
+                    (this.anchorsByState[onlineId] ||= []).push({ rt, role: 'headingOnline' });
+                }
+            }
+            this.log.info(
+                `${rt.config.name}: anchor watch radius from the chain ${chainId}${depthId ? ` and the depth ${depthId}` : ', without depth'}${headingId ? `, anchor at the bow with the heading ${headingId}` : ', without heading'}`,
+            );
+        }
+
+        const ids = Object.keys(this.anchorsByState);
+        // the depth and the heading first, so that the chain finds them
+        const ordered = [
+            ...ids.filter(id => this.anchorsByState[id].some(a => a.role !== 'chain')),
+            ...ids.filter(id => !this.anchorsByState[id].some(a => a.role !== 'chain')),
+        ];
+        for (const id of ordered) {
+            // not live: chain that is already out does not tell where the anchor is
+            this.onAnchorState(id, await this.getForeignStateAsync(id), false);
+        }
+        if (ids.length) {
+            await this.subscribeForeignStatesAsync(ids);
+        }
+    }
+
+    /**
+     * A value of the chain counter or the depth
+     *
+     * @param id state ID
+     * @param state the value
+     * @param live a change now, not the value read at the start
+     */
+    private onAnchorState(id: string, state: ioBroker.State | null | undefined, live: boolean): void {
+        if (!state) {
+            return;
+        }
+        for (const { rt, role } of this.anchorsByState[id] || []) {
+            if (role === 'headingOnline' && rt.anchor) {
+                rt.anchor.headingOnline = !!state.val;
+                this.writeAnchor(rt);
+            }
+        }
+        const value = configNumber(state.val, NaN);
+        if (!Number.isFinite(value)) {
+            return;
+        }
+        for (const { rt, role } of this.anchorsByState[id] || []) {
+            const anchor = rt.anchor;
+            if (!anchor || role === 'headingOnline') {
+                continue;
+            }
+            if (role === 'heading') {
+                anchor.onHeading(value, state.ts || Date.now());
+                this.writeAnchor(rt);
+                continue;
+            }
+            if (role === 'depth') {
+                const minDepth = anchor.state.minDepth;
+                anchor.onDepth(value);
+                if (minDepth !== anchor.state.minDepth) {
+                    this.updateAnchorWatch(rt);
+                    this.enqueue(rt, () => this.saveAnchor(rt));
+                }
+                this.writeAnchor(rt);
+                continue;
+            }
+            const chain = anchor.state.chain;
+            const onAnchor = this.watchOnAnchor(rt);
+            const event = anchor.onChain(value, state.ts || Date.now(), live ? rt.detector.lastFix : null);
+            this.onAnchorEvent(rt, event, { before: chain, onAnchor, live });
+            if (chain !== anchor.state.chain || event) {
+                this.updateAnchorWatch(rt);
+                this.enqueue(rt, () => this.saveAnchor(rt));
+            }
+            this.writeAnchor(rt);
+        }
+    }
+
+    /** The `anchor.*` states: only the values that changed after rounding, without reading the DB */
+    private writeAnchor(rt: ObjectRuntime): void {
+        const anchor = rt.anchor;
+        if (!anchor) {
+            return;
+        }
+        const a = anchor.state;
+        const reach = anchor.reach;
+        const heading = anchor.headingAt(Date.now());
+        const values: Record<string, ioBroker.StateValue> = {
+            'anchor.chain': a.chain === null ? null : round(a.chain, 1),
+            'anchor.depth': a.depth === null ? null : round(a.depth, 1),
+            'anchor.heading': heading === null ? null : Math.round(heading) % 360,
+            'anchor.latitude': a.lat === null ? null : round(a.lat, 7),
+            'anchor.longitude': a.lon === null ? null : round(a.lon, 7),
+            'anchor.reach': reach === null ? null : round(reach, 1),
+            'anchor.gpsToBow': rt.settings.anchor.gpsToBow,
+        };
+        const changed = Object.entries(values).filter(([id, val]) => {
+            const before = rt.anchorWritten[id];
+            if (id === 'anchor.heading' && typeof before === 'number' && typeof val === 'number') {
+                // a heading jitters by a degree: only a turn of 2° and more
+                return Math.abs(((val - before + 540) % 360) - 180) >= 2;
+            }
+            return before !== val;
+        });
+        if (!changed.length) {
+            return;
+        }
+        for (const [id, val] of changed) {
+            rt.anchorWritten[id] = val;
+        }
+        this.enqueue(rt, async () => {
+            for (const [id, val] of changed) {
+                await this.setStateAsync(`${rt.id}.${id}`, val, true);
+            }
+        });
+    }
+
+    /**
+     * The anchor went down, came up or was taken in to be set again
+     *
+     * - The watch starts when the anchor lies on the bottom (without a depth: when it was dropped), if `watchAuto` is
+     *   set or the anchor ended the watch shortly before, and the trip ends there.
+     * - It ends when the anchor comes up or hangs free again (it did not hold), and starts again at the next bottom.
+     * - A chain counter that falls by many meters at once (a reset, a restarted script) ends nothing: a real anchor
+     *   comes up step by step.
+     *
+     * @param rt the object
+     * @param event what happened
+     * @param context the chain before, the watch was around the anchor, a change now (not the start of the adapter)
+     * @param context.before meters of chain before
+     * @param context.onAnchor the watch was around the anchor
+     * @param context.live a change now, not the value read at the start
+     */
+    private onAnchorEvent(
+        rt: ObjectRuntime,
+        event: AnchorEvent,
+        context: { before: number | null; onAnchor: boolean; live: boolean },
+    ): void {
+        const a = rt.anchor?.state;
+        if (!event || !a) {
+            return;
+        }
+        const name = rt.config.name;
+        const watch = rt.watch;
+        const lang = this.systemLanguage;
+        if (event === 'up' || event === 'lifted') {
+            this.log.info(
+                event === 'up'
+                    ? `${name}: anchor up`
+                    : `${name}: anchor off the bottom (chain ${a.chain} m${a.depth !== null ? `, depth ${a.depth} m` : ''}), it is set again`,
+            );
+            if (!watch.state.active || !context.onAnchor) {
+                return;
+            }
+            const step = context.before !== null && a.chain !== null ? context.before - a.chain : Infinity;
+            if (context.live && step <= CHAIN_STEP_MAX) {
+                watch.deactivate();
+                rt.watchEndedByAnchor = Date.now();
+                const message = `${name}: ${text(lang, event === 'up' ? 'anchorWatchOff' : 'anchorWatchPaused')}`;
+                this.log.info(message);
+                if (rt.config.watchNotify !== false) {
+                    this.sendNotification(message, name);
+                }
+                this.enqueue(rt, () => this.writeWatch(rt, true));
+            } else {
+                this.log.warn(
+                    `${name}: the chain counter fell from ${context.before ?? '?'} m to ${a.chain} m at once - the watch keeps running, switch it off by hand`,
+                );
+            }
+            return;
+        }
+        this.log.info(
+            `${name}: anchor ${event === 'bottom' ? 'on the bottom' : 'dropped'} at ${a.lat?.toFixed(6)}, ${a.lon?.toFixed(6)} (chain ${a.chain} m${a.depth !== null ? `, depth ${a.depth} m` : ''})`,
+        );
+        if (a.lat === null || a.lon === null) {
+            return;
+        }
+        if (watch.state.active) {
+            // the watch was started before the anchor went down
+            watch.setCenter(a.lat, a.lon);
+            this.enqueue(rt, () => this.writeWatch(rt));
+            return;
+        }
+        // without a depth the chain never "reaches the bottom": the drop is the moment
+        const settled = event === 'bottom' || a.depth === null;
+        const resume = Date.now() - rt.watchEndedByAnchor < WATCH_RESUME_MS;
+        if (!context.live || !settled || !(rt.config.watchAuto || resume)) {
+            return;
+        }
+        rt.watchEndedByAnchor = 0;
+        this.startWatch(rt, a.lat, a.lon);
+        const message = `${name}: ${text(lang, 'anchorWatchOn', { radius: watch.state.radius })}`;
+        if (rt.config.watchNotify !== false) {
+            this.sendNotification(message, name);
+        }
+        this.enqueue(rt, () => this.writeWatch(rt, true));
+        if (rt.detector.trip && !rt.detector.manual) {
+            // at anchor the trip is over: not 30 minutes later, and also when the boat swings wider than the stop radius
+            this.log.info(`${name}: trip ends at the anchor`);
+            rt.detector.finish(Date.now());
+        }
+    }
+
+    /** The center of the watch is the anchor, not the boat */
+    private watchOnAnchor(rt: ObjectRuntime): boolean {
+        const anchor = rt.anchor;
+        const w = rt.watch.state;
+        if (!anchor?.down || w.lat === null || w.lon === null) {
+            return false;
+        }
+        return distance(w.lat, w.lon, anchor.state.lat as number, anchor.state.lon as number) < 1;
+    }
+
+    /** The chain or the depth changed: the radius of a running watch follows */
+    private updateAnchorWatch(rt: ObjectRuntime): void {
+        const watch = rt.watch;
+        if (!rt.anchor || !watch?.state.active) {
+            return;
+        }
+        const radius = rt.anchor.radius(this.watchOnAnchor(rt));
+        if (radius !== null && radius !== watch.state.radius) {
+            watch.setRadius(radius);
+            this.log.info(`${rt.config.name}: watch radius ${radius} m ${this.anchorText(rt)}`);
+            this.enqueue(rt, () => this.writeWatch(rt));
+        }
+    }
+
+    /** "from 30 m chain and 7.2 m depth" for the log */
+    private anchorText(rt: ObjectRuntime): string {
+        const a = rt.anchor?.state;
+        if (!a) {
+            return '';
+        }
+        const depth = a.minDepth ?? a.depth;
+        return `from ${a.chain} m chain${depth !== null ? ` and ${round(depth, 1)} m depth` : ''}${this.watchOnAnchor(rt) ? ' around the anchor' : ' around the boat'}`;
+    }
+
+    private async saveAnchor(rt: ObjectRuntime): Promise<void> {
+        if (rt.anchor) {
+            await this.store.writeJson(`${rt.id}/anchor.json`, rt.anchor.state);
+        }
+    }
+
+    /**
+     * Starts the watch: around the anchor, if it is known, with the radius from the chain
+     *
+     * @param rt the object
+     * @param lat the position of the object
+     * @param lon the position of the object
+     */
+    private startWatch(rt: ObjectRuntime, lat: number, lon: number): void {
+        const anchor = rt.anchor;
+        let radius: number | undefined;
+        if (anchor?.down) {
+            lat = anchor.state.lat as number;
+            lon = anchor.state.lon as number;
+            radius = anchor.radius(true) ?? undefined;
+        } else if (anchor) {
+            radius = anchor.radius(false) ?? undefined;
+        }
+        rt.watch.activate(lat, lon, Date.now(), radius);
+        rt.watchTrack.start(rt.watch.state.since);
+        const fix = rt.detector.lastFix;
+        if (fix && Date.now() - fix.ts < 60_000) {
+            this.recordWatchPosition(rt, fix);
+        }
+        this.log.info(
+            `${rt.config.name}: watch started, radius ${rt.watch.state.radius} m${radius !== undefined ? ` ${this.anchorText(rt)}` : ''}`,
+        );
+    }
+
     private onFix(rt: ObjectRuntime, fix: Fix, source: SourceAssembler): void {
         if (this.unloading) {
             return;
@@ -414,6 +790,7 @@ export class TripsAdapter extends Adapter {
         if (result !== 'accepted') {
             this.log.debug(`${rt.config.name}: position of ${fix.source} ignored (${result})`);
         } else if (rt.watch.state.active) {
+            this.recordWatchPosition(rt, fix);
             const event = rt.watch.onFix(fix, now);
             if (event) {
                 this.onWatchEvent(rt, event);
@@ -487,6 +864,13 @@ export class TripsAdapter extends Adapter {
                 rt.lastLive = now;
                 this.enqueue(rt, () => this.writeLive(rt));
             }
+            if (rt.anchor) {
+                // a heading that stopped coming is taken back
+                this.writeAnchor(rt);
+            }
+            if (rt.watchTrack.dirty && now - rt.watchTrackSaved >= WATCH_TRACK_SAVE_MS) {
+                this.enqueue(rt, () => this.saveWatchTrack(rt));
+            }
             if (active && now - rt.lastCheckpoint >= CHECKPOINT_MS) {
                 this.enqueue(rt, () => this.saveCheckpoint(rt));
             }
@@ -511,6 +895,9 @@ export class TripsAdapter extends Adapter {
         }
         if (this.metersByState[id]) {
             this.onMeterState(id, state);
+        }
+        if (this.anchorsByState[id]) {
+            this.onAnchorState(id, state, true);
         }
     }
 
@@ -589,8 +976,7 @@ export class TripsAdapter extends Adapter {
                         this.log.warn(`${rt.config.name}: no position yet, the watch cannot start`);
                         break;
                     }
-                    watch.activate(lat, lon, Date.now());
-                    this.log.info(`${rt.config.name}: watch started, radius ${watch.state.radius} m`);
+                    this.startWatch(rt, lat, lon);
                 } else if (watch.state.active) {
                     watch.deactivate();
                     this.log.info(`${rt.config.name}: watch ended`);
@@ -603,6 +989,12 @@ export class TripsAdapter extends Adapter {
                     const lon = name === 'longitude' ? number : watch.state.lon;
                     if (lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
                         watch.setCenter(lat, lon);
+                        if (rt.anchor) {
+                            // with chain out this is the real position of the anchor: the radius is the one around it
+                            rt.anchor.setPosition(lat, lon, Date.now());
+                            this.updateAnchorWatch(rt);
+                            this.enqueue(rt, () => this.saveAnchor(rt));
+                        }
                     } else if (lat !== null && lon === null) {
                         watch.state.lat = lat;
                     } else if (lon !== null && lat === null) {
@@ -741,6 +1133,29 @@ export class TripsAdapter extends Adapter {
                 unit,
             };
             states['lastTrip.sailShare'] = { name: 'Share under sail', type: 'number', role: 'value', unit: '%' };
+            // filled with a chain counter (and depth and heading) - for the anchor widget
+            states['anchor.chain'] = { name: 'Chain out', type: 'number', role: 'value.distance', unit: 'm' };
+            states['anchor.depth'] = { name: 'Depth', type: 'number', role: 'value.distance', unit: 'm' };
+            states['anchor.heading'] = { name: 'Heading', type: 'number', role: 'value.direction', unit: '°' };
+            states['anchor.latitude'] = {
+                name: 'Latitude of the anchor',
+                type: 'number',
+                role: 'value.gps.latitude',
+                unit: '°',
+            };
+            states['anchor.longitude'] = {
+                name: 'Longitude of the anchor',
+                type: 'number',
+                role: 'value.gps.longitude',
+                unit: '°',
+            };
+            states['anchor.reach'] = {
+                name: 'Reach of the chain from the anchor to the bow',
+                type: 'number',
+                role: 'value.distance',
+                unit: 'm',
+            };
+            states['anchor.gpsToBow'] = { name: 'Bow roller to GPS antenna', type: 'number', role: 'value', unit: 'm' };
         }
         if (rt.config.logbook) {
             const categoryStates = { '': '---', private: 'private', business: 'business', commute: 'commute' };
@@ -1030,6 +1445,57 @@ export class TripsAdapter extends Adapter {
             return (await this.geocoder.reverse(lat, lon)) ?? undefined;
         }
         return undefined;
+    }
+
+    /**
+     * Trips whose places were named in Greek (before the geocoder asked for English after the language of the
+     * system): asked again, or written in Latin letters. Runs in the background, the geocoder asks once a second
+     *
+     * @param rt the object
+     */
+    private async relabelTrips(rt: ObjectRuntime): Promise<void> {
+        const geocoder = this.geocoder;
+        if (!geocoder) {
+            return;
+        }
+        const years = new Set<number>();
+        let count = 0;
+        for (const trip of [...rt.trips]) {
+            const ends = [
+                ['from', trip.startLat, trip.startLon],
+                ['to', trip.endLat, trip.endLon],
+            ] as const;
+            for (const [field, lat, lon] of ends) {
+                const name = trip[field];
+                if (this.unloading || !name || !hasGreek(name)) {
+                    continue;
+                }
+                const asked = lat !== null && lon !== null ? await this.placeName(lat, lon) : undefined;
+                const better = asked ?? geocoder.readable(name);
+                if (better && better !== name) {
+                    trip[field] = better;
+                    years.add(new Date(trip.start).getFullYear());
+                    count++;
+                }
+            }
+        }
+        if (!count || this.unloading) {
+            return;
+        }
+        this.log.info(`${rt.config.name}: ${count} place names of trips in Latin letters`);
+        this.enqueue(rt, async () => {
+            for (const year of years) {
+                await this.store.saveYear(rt.id, year, rt.trips);
+                if (rt.config.logbook) {
+                    await this.writeLogbookFiles(rt, year);
+                }
+            }
+            const last = rt.trips[rt.trips.length - 1];
+            if (last) {
+                await this.writeLastTrip(rt, last);
+            }
+            await this.saveGeocache();
+        });
     }
 
     private async buildSummary(
@@ -1324,6 +1790,31 @@ export class TripsAdapter extends Adapter {
                 since: watch.since,
                 signalMinutes: rt.settings.watch.signalLostSeconds / 60,
                 auto: !!rt.config.watchAuto,
+                anchor: rt.anchor
+                    ? {
+                          chainId: rt.anchorChainId,
+                          depthId: rt.anchorDepthId,
+                          chain: rt.anchor.state.chain,
+                          chainTs: rt.anchor.state.chainTs,
+                          depth: rt.anchor.state.depth,
+                          minDepth: rt.anchor.state.minDepth,
+                          headingId: rt.anchorHeadingId,
+                          heading: rt.anchor.state.heading,
+                          headingTs: rt.anchor.state.headingTs,
+                          headingOnline: rt.anchor.headingOnline,
+                          headingShown: rt.anchor.headingAt(Date.now()),
+                          lat: rt.anchor.state.lat,
+                          lon: rt.anchor.state.lon,
+                          ts: rt.anchor.state.ts,
+                          bottom: rt.anchor.state.bottom,
+                          exact: rt.anchor.state.exact,
+                          bowHeight: rt.settings.anchor.bowHeight,
+                          gpsToBow: rt.settings.anchor.gpsToBow,
+                          margin: rt.settings.anchor.margin,
+                          radius: rt.anchor.radius(true),
+                          onAnchor: this.watchOnAnchor(rt),
+                      }
+                    : null,
             },
             meter: meter
                 ? {
@@ -1348,6 +1839,9 @@ export class TripsAdapter extends Adapter {
             inputs: [
                 { role: 'odometer' as const, id: rt.config.logbook ? (rt.config.odometerId || '').trim() : '' },
                 { role: 'price' as const, id: this.withConsumption(rt) ? (rt.config.priceStateId || '').trim() : '' },
+                { role: 'chain' as const, id: rt.anchorChainId },
+                { role: 'depth' as const, id: rt.anchorDepthId },
+                { role: 'heading' as const, id: rt.anchorHeadingId },
             ].filter(input => !!input.id),
         };
     }
@@ -1461,8 +1955,7 @@ export class TripsAdapter extends Adapter {
         }
         const end = trip.points[trip.points.length - 1] ?? rt.detector.lastFix;
         if (end) {
-            rt.watch.activate(end.lat, end.lon, Date.now());
-            this.log.info(`${rt.config.name}: watch started, radius ${rt.watch.state.radius} m`);
+            this.startWatch(rt, end.lat, end.lon);
             this.enqueue(rt, () => this.writeWatch(rt, true));
         }
     }
@@ -1545,6 +2038,27 @@ export class TripsAdapter extends Adapter {
             };
             await this.store.writeJson(`${rt.id}/current.json`, checkpoint);
         }
+    }
+
+    /**
+     * A position of the armed watch for its track; not inside a privacy zone
+     *
+     * @param rt the object
+     * @param fix the position
+     */
+    private recordWatchPosition(rt: ObjectRuntime, fix: { lat: number; lon: number; ts: number }): void {
+        if (!isPrivate(this.places, fix.lat, fix.lon)) {
+            rt.watchTrack.add(fix.lat, fix.lon, fix.ts);
+        }
+    }
+
+    private async saveWatchTrack(rt: ObjectRuntime): Promise<void> {
+        if (!rt.watchTrack.dirty) {
+            return;
+        }
+        rt.watchTrack.dirty = false;
+        rt.watchTrackSaved = Date.now();
+        await this.store.writeJson(`${rt.id}/watchTrack.json`, rt.watchTrack.track);
     }
 
     private async saveGeocache(): Promise<void> {
@@ -1766,6 +2280,15 @@ export class TripsAdapter extends Adapter {
                     active: !!rt.detector.trip,
                 }));
 
+            case 'getWatchTrack': {
+                // { object }: the positions of the watch, the running one or the last one
+                const rt = this.findRuntime(msg.object);
+                if (!rt) {
+                    return { error: `Unknown object "${msg.object}"` };
+                }
+                return { ...rt.watchTrack.track, active: rt.watch.state.active };
+            }
+
             case 'getDiagnostics': {
                 // { object? }: what is read from where and what the adapter made of it
                 const wanted = msg.object === undefined || msg.object === null ? '' : String(msg.object).trim();
@@ -1887,7 +2410,14 @@ export class TripsAdapter extends Adapter {
             }
             // keep the running trips, but do not block the shutdown for long
             await Promise.race([
-                Promise.all(runtimes.map(rt => rt.queue.then(() => this.saveCheckpoint(rt)))),
+                Promise.all(
+                    runtimes.map(rt =>
+                        rt.queue.then(async () => {
+                            await this.saveCheckpoint(rt);
+                            await this.saveWatchTrack(rt);
+                        }),
+                    ),
+                ),
                 new Promise(resolve => setTimeout(resolve, 3000)),
             ]);
             await this.saveGeocache();

@@ -71,6 +71,8 @@ export interface MapContent {
     showStops: boolean;
     /** Room the box above the map needs, in px */
     padTop: number;
+    /** A click on the map, not on its buttons, and not the end of a drag */
+    onClick?: () => void;
     word: Word;
     lang: string;
 }
@@ -131,6 +133,8 @@ class TripMap {
     constructor(container: HTMLElement) {
         this.#container = container;
         this.#map = createMap(container, { zoomControl: true, attributionControl: true, worldCopyJump: true });
+        // no "Leaflet" link and flag before the attribution of the tiles, which stays (the license of OpenStreetMap)
+        this.#map.attributionControl.setPrefix(false);
         this.#programmatic = true;
         this.#map.setView([48, 10], 4, { animate: false });
         this.#programmatic = false;
@@ -154,6 +158,8 @@ class TripMap {
         fit.addTo(this.#map);
 
         // a move this class did not make is the user's
+        this.#map.on('click', () => this.#content?.onClick?.());
+
         this.#map.on('movestart zoomstart', () => {
             if (!this.#programmatic) {
                 this.#userMoved = true;

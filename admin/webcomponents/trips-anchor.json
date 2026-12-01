@@ -1,0 +1,204 @@
+{
+    "$schema": "https://raw.githubusercontent.com/ioBroker/web-components/main/schemas/manifest.json",
+    "manifestVersion": 1,
+    "tag": "iob-trips-anchor",
+    "name": {
+        "en": "Anchor watch",
+        "de": "Ankerwache",
+        "ru": "Якорная вахта",
+        "pt": "Vigia da âncora",
+        "nl": "Ankerwacht",
+        "fr": "Veille d'ancre",
+        "it": "Guardia all'ancora",
+        "es": "Guardia de fondeo",
+        "pl": "Wachta kotwiczna",
+        "uk": "Якірна вахта",
+        "zh-cn": "锚泊值守"
+    },
+    "description": {
+        "en": "The anchor watch of a boat on a map: alarm circle, anchor, the boat in its heading and its swinging, with distance, chain, depth and bearing; buttons to arm the watch and to acknowledge the alarm",
+        "de": "Die Ankerwache eines Boots auf einer Karte: Alarmkreis, Anker, das Boot in seinem Kurs und sein Schwoien, mit Abstand, Kette, Tiefe und Peilung; Knöpfe zum Scharfschalten und zum Quittieren des Alarms",
+        "ru": "Якорная вахта лодки на карте: круг тревоги, якорь, лодка по курсу и её рыскание, с расстоянием, цепью, глубиной и пеленгом; кнопки включения вахты и квитирования тревоги",
+        "pt": "A vigia da âncora de um barco num mapa: círculo de alarme, âncora, o barco no seu rumo e o seu borneio, com distância, corrente, profundidade e marcação; botões para armar a vigia e confirmar o alarme",
+        "nl": "De ankerwacht van een boot op een kaart: alarmcirkel, anker, de boot in zijn koers en zijn zwaaien, met afstand, ketting, diepte en peiling; knoppen om de wacht in te schakelen en het alarm te bevestigen",
+        "fr": "La veille d'ancre d'un bateau sur une carte : cercle d'alarme, ancre, le bateau dans son cap et son évitage, avec distance, chaîne, profondeur et relèvement ; boutons pour armer la veille et acquitter l'alarme",
+        "it": "La guardia all'ancora di una barca su una mappa: cerchio di allarme, ancora, la barca nella sua prua e il suo brandeggio, con distanza, catena, profondità e rilevamento; pulsanti per attivare la guardia e confermare l'allarme",
+        "es": "La guardia de fondeo de un barco en un mapa: círculo de alarma, ancla, el barco en su rumbo y su borneo, con distancia, cadena, profundidad y demora; botones para activar la guardia y confirmar la alarma",
+        "pl": "Wachta kotwiczna łodzi na mapie: okrąg alarmowy, kotwica, łódź w swoim kursie i jej myszkowanie, z odległością, łańcuchem, głębokością i namiarem; przyciski do uzbrojenia wachty i potwierdzenia alarmu",
+        "uk": "Якірна вахта човна на карті: коло тривоги, якір, човен за курсом і його рискання, з відстанню, ланцюгом, глибиною та пеленгом; кнопки ввімкнення вахти й квитування тривоги",
+        "zh-cn": "在地图上显示船只的锚泊值守：报警圈、锚、船的航向及其回旋，含距离、锚链、水深和方位；可启用值守和确认报警的按钮"
+    },
+    "icon": "trips-anchor.svg",
+    "module": "trips-anchor.js",
+    "size": {
+        "width": 400,
+        "height": 400
+    },
+    "settings": {
+        "type": "panel",
+        "items": {
+            "instance": {
+                "type": "instance",
+                "adapter": "trips",
+                "default": "trips.0",
+                "label": {
+                    "en": "Trips adapter instance",
+                    "de": "Instanz des Trips-Adapters",
+                    "ru": "Экземпляр адаптера Trips",
+                    "pt": "Instância do adaptador Trips",
+                    "nl": "Instantie van de Trips-adapter",
+                    "fr": "Instance de l'adaptateur Trips",
+                    "it": "Istanza dell'adattatore Trips",
+                    "es": "Instancia del adaptador Trips",
+                    "pl": "Instancja adaptera Trips",
+                    "uk": "Екземпляр адаптера Trips",
+                    "zh-cn": "Trips 适配器实例"
+                }
+            },
+            "object": {
+                "type": "selectSendTo",
+                "command": "getObjectNames",
+                "instance": "${data.instance}",
+                "data": {
+                    "enabled": true,
+                    "empty": true
+                },
+                "label": {
+                    "en": "Object",
+                    "de": "Objekt",
+                    "ru": "Объект",
+                    "pt": "Objeto",
+                    "nl": "Object",
+                    "fr": "Objet",
+                    "it": "Oggetto",
+                    "es": "Objeto",
+                    "pl": "Obiekt",
+                    "uk": "Об'єкт",
+                    "zh-cn": "对象"
+                },
+                "help": {
+                    "en": "The car, boat or person, as configured in the instance. Empty: the first one",
+                    "de": "Das Auto, Boot oder die Person, wie in der Instanz konfiguriert. Leer: das erste",
+                    "ru": "Автомобиль, лодка или человек, как настроено в экземпляре. Пусто: первый",
+                    "pt": "O carro, barco ou pessoa, como configurado na instância. Vazio: o primeiro",
+                    "nl": "De auto, boot of persoon, zoals ingesteld in de instantie. Leeg: de eerste",
+                    "fr": "La voiture, le bateau ou la personne, tels que configurés dans l'instance. Vide : le premier",
+                    "it": "L'auto, la barca o la persona, come configurati nell'istanza. Vuoto: il primo",
+                    "es": "El coche, barco o persona, tal como está configurado en la instancia. Vacío: el primero",
+                    "pl": "Samochód, łódź lub osoba, jak skonfigurowano w instancji. Puste: pierwszy",
+                    "uk": "Автомобіль, човен чи людина, як налаштовано в екземплярі. Порожньо: перший",
+                    "zh-cn": "实例中配置的汽车、船只或人员。为空时使用第一个"
+                }
+            },
+            "showButtons": {
+                "type": "checkbox",
+                "default": true,
+                "label": {
+                    "en": "Buttons to arm the watch and to acknowledge the alarm",
+                    "de": "Knöpfe zum Scharfschalten und Quittieren",
+                    "ru": "Кнопки включения вахты и квитирования",
+                    "pt": "Botões para armar e confirmar",
+                    "nl": "Knoppen om in te schakelen en te bevestigen",
+                    "fr": "Boutons pour armer et acquitter",
+                    "it": "Pulsanti per attivare e confermare",
+                    "es": "Botones para activar y confirmar",
+                    "pl": "Przyciski uzbrojenia i potwierdzenia",
+                    "uk": "Кнопки ввімкнення й квитування",
+                    "zh-cn": "启用和确认按钮"
+                }
+            },
+            "openLarge": {
+                "type": "checkbox",
+                "default": true,
+                "label": {
+                    "en": "A click on the map opens it large",
+                    "de": "Klick auf die Karte öffnet sie groß",
+                    "ru": "Щелчок по карте открывает её крупно",
+                    "pt": "Um clique no mapa abre-o em grande",
+                    "nl": "Een klik op de kaart opent hem groot",
+                    "fr": "Un clic sur la carte l’ouvre en grand",
+                    "it": "Un clic sulla mappa la apre in grande",
+                    "es": "Un clic en el mapa lo abre en grande",
+                    "pl": "Kliknięcie mapy otwiera ją w dużym oknie",
+                    "uk": "Клацання по карті відкриває її великою",
+                    "zh-cn": "点击地图放大显示"
+                }
+            },
+            "_map": {
+                "type": "header",
+                "text": {
+                    "en": "Map",
+                    "de": "Karte",
+                    "ru": "Карта",
+                    "pt": "Mapa",
+                    "nl": "Kaart",
+                    "fr": "Carte",
+                    "it": "Mappa",
+                    "es": "Mapa",
+                    "pl": "Mapa",
+                    "uk": "Карта",
+                    "zh-cn": "地图"
+                }
+            },
+            "tileUrl": {
+                "type": "text",
+                "default": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                "label": {
+                    "en": "Map tiles (URL)",
+                    "de": "Kartenkacheln (URL)",
+                    "ru": "Тайлы карты (URL)",
+                    "pt": "Mosaicos do mapa (URL)",
+                    "nl": "Kaarttegels (URL)",
+                    "fr": "Tuiles de la carte (URL)",
+                    "it": "Tasselli della mappa (URL)",
+                    "es": "Teselas del mapa (URL)",
+                    "pl": "Kafelki mapy (URL)",
+                    "uk": "Тайли карти (URL)",
+                    "zh-cn": "地图瓦片（URL）"
+                },
+                "help": {
+                    "en": "{z}, {x} and {y} are replaced, {s} by a subdomain a, b or c. Empty: OpenStreetMap",
+                    "de": "{z}, {x} und {y} werden ersetzt, {s} durch eine Subdomain a, b oder c. Leer: OpenStreetMap",
+                    "ru": "{z}, {x} и {y} заменяются, {s} — поддоменом a, b или c. Пусто: OpenStreetMap",
+                    "pt": "{z}, {x} e {y} são substituídos, {s} por um subdomínio a, b ou c. Vazio: OpenStreetMap",
+                    "nl": "{z}, {x} en {y} worden vervangen, {s} door een subdomein a, b of c. Leeg: OpenStreetMap",
+                    "fr": "{z}, {x} et {y} sont remplacés, {s} par un sous-domaine a, b ou c. Vide : OpenStreetMap",
+                    "it": "{z}, {x} e {y} vengono sostituiti, {s} con un sottodominio a, b o c. Vuoto: OpenStreetMap",
+                    "es": "{z}, {x} e {y} se sustituyen, {s} por un subdominio a, b o c. Vacío: OpenStreetMap",
+                    "pl": "{z}, {x} i {y} są zastępowane, {s} subdomeną a, b lub c. Puste: OpenStreetMap",
+                    "uk": "{z}, {x} і {y} замінюються, {s} — піддоменом a, b або c. Порожньо: OpenStreetMap",
+                    "zh-cn": "{z}、{x} 和 {y} 会被替换，{s} 替换为子域名 a、b 或 c。为空时使用 OpenStreetMap"
+                }
+            },
+            "attribution": {
+                "type": "text",
+                "label": {
+                    "en": "Source of the map",
+                    "de": "Quellenangabe der Karte",
+                    "ru": "Источник карты",
+                    "pt": "Fonte do mapa",
+                    "nl": "Bronvermelding van de kaart",
+                    "fr": "Source de la carte",
+                    "it": "Fonte della mappa",
+                    "es": "Fuente del mapa",
+                    "pl": "Źródło mapy",
+                    "uk": "Джерело карти",
+                    "zh-cn": "地图来源"
+                },
+                "help": {
+                    "en": "Shown at the bottom of the map, as the tile server asks for. Empty: © OpenStreetMap contributors",
+                    "de": "Wird unten auf der Karte angezeigt, wie es der Kachelserver verlangt. Leer: © OpenStreetMap-Mitwirkende",
+                    "ru": "Показывается внизу карты, как требует сервер тайлов. Пусто: © участники OpenStreetMap",
+                    "pt": "Mostrado na parte inferior do mapa, como o servidor de mosaicos exige. Vazio: © contribuidores do OpenStreetMap",
+                    "nl": "Wordt onderaan de kaart getoond, zoals de tegelserver vraagt. Leeg: © OpenStreetMap-bijdragers",
+                    "fr": "Affichée en bas de la carte, comme l'exige le serveur de tuiles. Vide : © contributeurs d'OpenStreetMap",
+                    "it": "Mostrata in fondo alla mappa, come richiesto dal server dei tasselli. Vuoto: © contributori di OpenStreetMap",
+                    "es": "Se muestra en la parte inferior del mapa, como exige el servidor de teselas. Vacío: © colaboradores de OpenStreetMap",
+                    "pl": "Wyświetlane na dole mapy, zgodnie z wymaganiami serwera kafelków. Puste: © współtwórcy OpenStreetMap",
+                    "uk": "Показується внизу карти, як вимагає сервер тайлів. Порожньо: © учасники OpenStreetMap",
+                    "zh-cn": "按瓦片服务器的要求显示在地图底部。为空时显示 © OpenStreetMap 贡献者"
+                }
+            }
+        }
+    }
+}

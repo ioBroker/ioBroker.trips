@@ -1,0 +1,170 @@
+{
+    "$schema": "https://raw.githubusercontent.com/ioBroker/web-components/main/schemas/manifest.json",
+    "manifestVersion": 1,
+    "tag": "iob-trips-overview",
+    "name": {
+        "en": "Trips overview",
+        "de": "Fahrten-Übersicht",
+        "ru": "Сводка поездок",
+        "pt": "Visão geral das viagens",
+        "nl": "Ritten nu",
+        "fr": "Aperçu des trajets",
+        "it": "Panoramica dei viaggi",
+        "es": "Resumen de viajes",
+        "pl": "Przegląd podróży",
+        "uk": "Зведення поїздок",
+        "zh-cn": "行程概览"
+    },
+    "description": {
+        "en": "For each object the running trip, else the last one, on a map with its figures, and beside it the anchor or position watch while it is armed",
+        "de": "Für jedes Objekt die laufende Fahrt, sonst die letzte, auf einer Karte mit ihren Zahlen, und daneben die Anker- oder Positionswache, solange sie aktiv ist",
+        "ru": "Для каждого объекта текущая поездка, иначе последняя, на карте с её данными, а рядом якорная или позиционная вахта, пока она включена",
+        "pt": "Para cada objeto a viagem em curso, senão a última, num mapa com os seus números, e ao lado a vigia da âncora ou da posição enquanto estiver ativa",
+        "nl": "Voor elk object de lopende rit, anders de laatste, op een kaart met de cijfers, en daarnaast de anker- of positiewacht zolang die actief is",
+        "fr": "Pour chaque objet le trajet en cours, sinon le dernier, sur une carte avec ses chiffres, et à côté la veille d'ancre ou de position tant qu'elle est active",
+        "it": "Per ogni oggetto il viaggio in corso, altrimenti l'ultimo, su una mappa con i suoi dati, e accanto la guardia all'ancora o della posizione finché è attiva",
+        "es": "Para cada objeto el viaje en curso, si no el último, en un mapa con sus cifras, y al lado la guardia de fondeo o de posición mientras esté activa",
+        "pl": "Dla każdego obiektu bieżąca podróż, w przeciwnym razie ostatnia, na mapie z jej danymi, a obok wachta kotwiczna lub pozycji, dopóki jest włączona",
+        "uk": "Для кожного об’єкта поточна поїздка, інакше остання, на карті з її даними, а поруч якірна або позиційна вахта, поки вона ввімкнена",
+        "zh-cn": "每个对象当前进行中的行程（否则为最近一次）及其数据显示在地图上，值守开启时旁边显示锚泊或位置值守"
+    },
+    "icon": "trips-overview.svg",
+    "module": "trips-overview.js",
+    "size": {
+        "width": 900,
+        "height": 500
+    },
+    "settings": {
+        "type": "panel",
+        "items": {
+            "instance": {
+                "type": "instance",
+                "adapter": "trips",
+                "default": "trips.0",
+                "label": {
+                    "en": "Trips adapter instance",
+                    "de": "Instanz des Trips-Adapters",
+                    "ru": "Экземпляр адаптера Trips",
+                    "pt": "Instância do adaptador Trips",
+                    "nl": "Instantie van de Trips-adapter",
+                    "fr": "Instance de l'adaptateur Trips",
+                    "it": "Istanza dell'adattatore Trips",
+                    "es": "Instancia del adaptador Trips",
+                    "pl": "Instancja adaptera Trips",
+                    "uk": "Екземпляр адаптера Trips",
+                    "zh-cn": "Trips 适配器实例"
+                }
+            },
+            "object": {
+                "type": "selectSendTo",
+                "command": "getObjectNames",
+                "instance": "${data.instance}",
+                "data": {
+                    "enabled": true,
+                    "empty": true
+                },
+                "label": {
+                    "en": "Object",
+                    "de": "Objekt",
+                    "ru": "Объект",
+                    "pt": "Objeto",
+                    "nl": "Object",
+                    "fr": "Objet",
+                    "it": "Oggetto",
+                    "es": "Objeto",
+                    "pl": "Obiekt",
+                    "uk": "Об'єкт",
+                    "zh-cn": "对象"
+                },
+                "help": {
+                    "en": "Empty: all objects",
+                    "de": "Leer: alle Objekte",
+                    "ru": "Пусто: все объекты",
+                    "pt": "Vazio: todos os objetos",
+                    "nl": "Leeg: alle objecten",
+                    "fr": "Vide : tous les objets",
+                    "it": "Vuoto: tutti gli oggetti",
+                    "es": "Vacío: todos los objetos",
+                    "pl": "Puste: wszystkie obiekty",
+                    "uk": "Порожньо: усі об’єкти",
+                    "zh-cn": "留空：所有对象"
+                }
+            },
+            "_map": {
+                "type": "header",
+                "text": {
+                    "en": "Map",
+                    "de": "Karte",
+                    "ru": "Карта",
+                    "pt": "Mapa",
+                    "nl": "Kaart",
+                    "fr": "Carte",
+                    "it": "Mappa",
+                    "es": "Mapa",
+                    "pl": "Mapa",
+                    "uk": "Карта",
+                    "zh-cn": "地图"
+                }
+            },
+            "tileUrl": {
+                "type": "text",
+                "default": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                "label": {
+                    "en": "Map tiles (URL)",
+                    "de": "Kartenkacheln (URL)",
+                    "ru": "Тайлы карты (URL)",
+                    "pt": "Mosaicos do mapa (URL)",
+                    "nl": "Kaarttegels (URL)",
+                    "fr": "Tuiles de la carte (URL)",
+                    "it": "Tasselli della mappa (URL)",
+                    "es": "Teselas del mapa (URL)",
+                    "pl": "Kafelki mapy (URL)",
+                    "uk": "Тайли карти (URL)",
+                    "zh-cn": "地图瓦片（URL）"
+                },
+                "help": {
+                    "en": "{z}, {x} and {y} are replaced, {s} by a subdomain a, b or c. Empty: OpenStreetMap",
+                    "de": "{z}, {x} und {y} werden ersetzt, {s} durch eine Subdomain a, b oder c. Leer: OpenStreetMap",
+                    "ru": "{z}, {x} и {y} заменяются, {s} — поддоменом a, b или c. Пусто: OpenStreetMap",
+                    "pt": "{z}, {x} e {y} são substituídos, {s} por um subdomínio a, b ou c. Vazio: OpenStreetMap",
+                    "nl": "{z}, {x} en {y} worden vervangen, {s} door een subdomein a, b of c. Leeg: OpenStreetMap",
+                    "fr": "{z}, {x} et {y} sont remplacés, {s} par un sous-domaine a, b ou c. Vide : OpenStreetMap",
+                    "it": "{z}, {x} e {y} vengono sostituiti, {s} con un sottodominio a, b o c. Vuoto: OpenStreetMap",
+                    "es": "{z}, {x} e {y} se sustituyen, {s} por un subdominio a, b o c. Vacío: OpenStreetMap",
+                    "pl": "{z}, {x} i {y} są zastępowane, {s} subdomeną a, b lub c. Puste: OpenStreetMap",
+                    "uk": "{z}, {x} і {y} замінюються, {s} — піддоменом a, b або c. Порожньо: OpenStreetMap",
+                    "zh-cn": "{z}、{x} 和 {y} 会被替换，{s} 替换为子域名 a、b 或 c。为空时使用 OpenStreetMap"
+                }
+            },
+            "attribution": {
+                "type": "text",
+                "label": {
+                    "en": "Source of the map",
+                    "de": "Quellenangabe der Karte",
+                    "ru": "Источник карты",
+                    "pt": "Fonte do mapa",
+                    "nl": "Bronvermelding van de kaart",
+                    "fr": "Source de la carte",
+                    "it": "Fonte della mappa",
+                    "es": "Fuente del mapa",
+                    "pl": "Źródło mapy",
+                    "uk": "Джерело карти",
+                    "zh-cn": "地图来源"
+                },
+                "help": {
+                    "en": "Shown at the bottom of the map, as the tile server asks for. Empty: © OpenStreetMap contributors",
+                    "de": "Wird unten auf der Karte angezeigt, wie es der Kachelserver verlangt. Leer: © OpenStreetMap-Mitwirkende",
+                    "ru": "Показывается внизу карты, как требует сервер тайлов. Пусто: © участники OpenStreetMap",
+                    "pt": "Mostrado na parte inferior do mapa, como o servidor de mosaicos exige. Vazio: © contribuidores do OpenStreetMap",
+                    "nl": "Wordt onderaan de kaart getoond, zoals de tegelserver vraagt. Leeg: © OpenStreetMap-bijdragers",
+                    "fr": "Affichée en bas de la carte, comme l'exige le serveur de tuiles. Vide : © contributeurs d'OpenStreetMap",
+                    "it": "Mostrata in fondo alla mappa, come richiesto dal server dei tasselli. Vuoto: © contributori di OpenStreetMap",
+                    "es": "Se muestra en la parte inferior del mapa, como exige el servidor de teselas. Vacío: © colaboradores de OpenStreetMap",
+                    "pl": "Wyświetlane na dole mapy, zgodnie z wymaganiami serwera kafelków. Puste: © współtwórcy OpenStreetMap",
+                    "uk": "Показується внизу карти, як вимагає сервер тайлів. Порожньо: © учасники OpenStreetMap",
+                    "zh-cn": "按瓦片服务器的要求显示在地图底部。为空时显示 © OpenStreetMap 贡献者"
+                }
+            }
+        }
+    }
+}
