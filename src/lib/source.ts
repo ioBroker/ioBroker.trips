@@ -1,5 +1,6 @@
 import type { AccuracyType, PositionFormat, SourceConfig, SourceType, SpeedUnit } from '../types';
 import { isValidLatLon, parsePosition, toMs } from './geo';
+import type { Timers } from './timers';
 import type { Fix } from './tripDetector';
 
 /** The state IDs a source listens to, after the preset was applied */
@@ -203,8 +204,8 @@ export function parseTimestamp(value: unknown): number | null {
  */
 export class SourceAssembler {
     private values: Record<string, ioBroker.State> = {};
-    private timer: ReturnType<typeof setTimeout> | null = null;
-    private aliveTimer: ReturnType<typeof setTimeout> | null = null;
+    private timer: ioBroker.Timeout | undefined;
+    private aliveTimer: ioBroker.Timeout | undefined;
     /** Wall clock of the last position */
     lastFixAt = 0;
     lastFix: Fix | null = null;
@@ -220,6 +221,7 @@ export class SourceAssembler {
         readonly source: ResolvedSource,
         private readonly onFix: (fix: Fix, source: SourceAssembler) => void,
         private readonly onIgnition: (on: boolean, ts: number, source: SourceAssembler) => void,
+        private readonly timers: Timers,
     ) {}
 
     /** All state IDs this source needs */
@@ -289,8 +291,8 @@ export class SourceAssembler {
         }
         if (id === this.source.aliveId && parseIgnition(state.val)) {
             // after a moment, so that a new position written in the same cycle wins
-            this.aliveTimer ||= setTimeout(() => {
-                this.aliveTimer = null;
+            this.aliveTimer ||= this.timers.setTimeout(() => {
+                this.aliveTimer = undefined;
                 this.confirm(state.ts || Date.now());
             }, ASSEMBLE_MS);
         }
@@ -301,8 +303,8 @@ export class SourceAssembler {
             }
             if (this.source.positionFormat === 'separate') {
                 // latitude and longitude come in two states: wait a moment for the other one
-                this.timer ||= setTimeout(() => {
-                    this.timer = null;
+                this.timer ||= this.timers.setTimeout(() => {
+                    this.timer = undefined;
                     this.emit();
                 }, ASSEMBLE_MS);
             } else {
@@ -378,8 +380,8 @@ export class SourceAssembler {
     private emit(): void {
         if (this.aliveTimer) {
             // a new position: no confirmation of the old one
-            clearTimeout(this.aliveTimer);
-            this.aliveTimer = null;
+            this.timers.clearTimeout(this.aliveTimer);
+            this.aliveTimer = undefined;
         }
         const fix = this.buildFix();
         if (fix) {
@@ -408,12 +410,12 @@ export class SourceAssembler {
 
     destroy(): void {
         if (this.timer) {
-            clearTimeout(this.timer);
-            this.timer = null;
+            this.timers.clearTimeout(this.timer);
+            this.timer = undefined;
         }
         if (this.aliveTimer) {
-            clearTimeout(this.aliveTimer);
-            this.aliveTimer = null;
+            this.timers.clearTimeout(this.aliveTimer);
+            this.aliveTimer = undefined;
         }
     }
 }

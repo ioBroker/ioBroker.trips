@@ -112,9 +112,9 @@ export class NoAnswerError extends Error {
  * @param message what the command needs
  */
 async function ask<T>(socket: WebComponentSocket, instance: string, command: string, message?: unknown): Promise<T> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: number | undefined;
     const timeout = new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new NoAnswerError(instance)), ANSWER_TIMEOUT);
+        timer = window.setTimeout(() => reject(new NoAnswerError(instance)), ANSWER_TIMEOUT);
     });
     try {
         const answer = await Promise.race([socket.sendTo<unknown>(instance, command, message), timeout]);
@@ -123,7 +123,7 @@ async function ask<T>(socket: WebComponentSocket, instance: string, command: str
         }
         return answer as T;
     } finally {
-        clearTimeout(timer);
+        window.clearTimeout(timer);
     }
 }
 

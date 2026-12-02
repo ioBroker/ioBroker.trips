@@ -83,7 +83,7 @@ export class RunningTrack {
 
     #tail: LatLon[] = [];
 
-    #timer: ReturnType<typeof setTimeout> | null = null;
+    #timer: number | null = null;
 
     #timerDue = 0;
 
@@ -141,7 +141,7 @@ export class RunningTrack {
         this.#load = null;
         this.#tail = [];
         if (this.#timer) {
-            clearTimeout(this.#timer);
+            window.clearTimeout(this.#timer);
             this.#timer = null;
         }
     }
@@ -221,10 +221,10 @@ export class RunningTrack {
             return;
         }
         if (this.#timer) {
-            clearTimeout(this.#timer);
+            window.clearTimeout(this.#timer);
         }
         this.#timerDue = due;
-        this.#timer = setTimeout(() => {
+        this.#timer = window.setTimeout(() => {
             this.#timer = null;
             this.#changed();
         }, delay);

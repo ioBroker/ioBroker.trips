@@ -217,12 +217,12 @@ class TripsDiagnosticsElement extends TripsElement<DiagnosticsSettings> {
 
     #busy = false;
 
-    #timer: ReturnType<typeof setTimeout> | null = null;
+    #timer: number | null = null;
 
     /** The state ID copied last, shown for a moment */
     #copied: string | null = null;
 
-    #copiedTimer: ReturnType<typeof setTimeout> | null = null;
+    #copiedTimer: number | null = null;
 
     readonly #onVisibility = (): void => {
         if (!document.hidden && this.isConnected && !this.#timer && !this.#busy) {
@@ -248,7 +248,7 @@ class TripsDiagnosticsElement extends TripsElement<DiagnosticsSettings> {
         document.removeEventListener('visibilitychange', this.#onVisibility);
         this.#stop();
         if (this.#copiedTimer) {
-            clearTimeout(this.#copiedTimer);
+            window.clearTimeout(this.#copiedTimer);
             this.#copiedTimer = null;
         }
     }
@@ -257,7 +257,7 @@ class TripsDiagnosticsElement extends TripsElement<DiagnosticsSettings> {
 
     #stop(): void {
         if (this.#timer) {
-            clearTimeout(this.#timer);
+            window.clearTimeout(this.#timer);
             this.#timer = null;
         }
     }
@@ -295,7 +295,7 @@ class TripsDiagnosticsElement extends TripsElement<DiagnosticsSettings> {
                 this.#draw();
                 this.#stop();
                 if (this.isConnected && !document.hidden) {
-                    this.#timer = setTimeout(() => {
+                    this.#timer = window.setTimeout(() => {
                         this.#timer = null;
                         this.#poll();
                     }, DIAGNOSTICS_INTERVAL);
@@ -338,9 +338,9 @@ class TripsDiagnosticsElement extends TripsElement<DiagnosticsSettings> {
         this.#copied = id;
         this.#draw();
         if (this.#copiedTimer) {
-            clearTimeout(this.#copiedTimer);
+            window.clearTimeout(this.#copiedTimer);
         }
-        this.#copiedTimer = setTimeout(() => {
+        this.#copiedTimer = window.setTimeout(() => {
             this.#copiedTimer = null;
             this.#copied = null;
             this.#draw();

@@ -9,6 +9,13 @@ const { toGpx, toGeoJson, pointsFromGeoJson } = require('../build/lib/export');
 const { aggregate, periodStart } = require('../build/lib/summary');
 const { formatAddress } = require('../build/lib/places');
 
+/** Plain timers instead of the ones of the adapter */
+const TIMERS = {
+    setTimeout: (callback, ms) => setTimeout(callback, ms),
+    clearTimeout: timer => clearTimeout(timer),
+    delay: ms => new Promise(resolve => setTimeout(resolve, ms)),
+};
+
 const LAT = 52.5;
 const LON = 13.4;
 const M_PER_DEG_LAT = 111320;
@@ -171,7 +178,7 @@ describe('source helpers', () => {
             altitudeId: '',
             timestampId: '',
         };
-        const assembler = new SourceAssembler(source, fix => fixes.push(fix), () => {});
+        const assembler = new SourceAssembler(source, fix => fixes.push(fix), () => {}, TIMERS);
         assembler.init('a.speed', { val: 36, ts: 1, ack: true });
         assembler.init('a.hdop', { val: 1.2, ts: 1, ack: true });
         assembler.onStateChange('a.lat', { val: 52.5, ts: 1000, ack: true });
@@ -208,7 +215,7 @@ describe('source helpers', () => {
         };
         const now = Date.now();
         const wait = () => new Promise(resolve => setTimeout(resolve, 400));
-        const assembler = new SourceAssembler(source, fix => fixes.push(fix), () => {});
+        const assembler = new SourceAssembler(source, fix => fixes.push(fix), () => {}, TIMERS);
         assembler.init('g.latlon', { val: '38.69865;20.70798', ts: now - 4 * 86400000, ack: true });
         assembler.init('g.speed', { val: 0, ts: now, ack: true });
         assembler.onStateChange('g.timestamp', { val: now - 1000, ts: now, ack: true });
@@ -1185,7 +1192,7 @@ describe('place names', () => {
 
     it('names without the administrative words, a cache of other languages is dropped', () => {
         const log = { debug() {}, info() {}, warn() {}, error() {} };
-        const geocoder = new Geocoder('test', 'de', log);
+        const geocoder = new Geocoder('test', 'de', log, TIMERS.delay);
         assert.strictEqual(
             geocoder.readable('Νυδρίου - Βασιλικής, Δημοτική Ενότητα Ελλομένου'),
             'Nydriou - Vasilikis, Ellomenou',

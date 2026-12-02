@@ -28,6 +28,7 @@ import { ConsumptionMeter, type MeterMode, type MeterState } from './lib/meter';
 import { PositionWatch, type WatchEvent, type WatchState } from './lib/watch';
 import { AnchorTracker, type AnchorEvent, type AnchorState } from './lib/anchor';
 import { WatchTrackRecorder, type WatchTrack } from './lib/watchTrack';
+import { adapterTimers, type Timers } from './lib/timers';
 import {
     applyChanges,
     changesCsv,
@@ -156,6 +157,8 @@ export class TripsAdapter extends Adapter {
     private geocoder: Geocoder | null = null;
     private systemLanguage: ioBroker.Languages = 'en';
     private liveIntervalMs = 5000;
+    /** `this.setTimeout` and co. for the parts that are no adapter */
+    private readonly timers: Timers = adapterTimers(this);
     private tickTimer: ioBroker.Interval | undefined;
     private midnightTimer: ioBroker.Timeout | undefined;
     private retentionTimer: ioBroker.Interval | undefined;
@@ -189,6 +192,7 @@ export class TripsAdapter extends Adapter {
                 `ioBroker.trips/${this.version || '0'} (+https://github.com/ioBroker/ioBroker.trips)`,
                 this.systemLanguage,
                 this.log,
+                ms => this.delay(ms),
             );
             this.geocoder.load(await this.store.readJson<Record<string, string>>('geocache.json'));
         }
@@ -415,6 +419,7 @@ export class TripsAdapter extends Adapter {
                 resolved,
                 (fix, source) => this.onFix(rt, fix, source),
                 (on, ts, source) => this.onIgnition(rt, on, ts, source),
+                this.timers,
             );
             rt.sources.push(assembler);
             (byObject[rt.id] ||= []).push(assembler);
@@ -2625,7 +2630,8 @@ export class TripsAdapter extends Adapter {
                         }),
                     ),
                 ),
-                new Promise(resolve => setTimeout(resolve, 3000)),
+                // not this.delay(): it resolves at once while the adapter stops
+                new Promise(resolve => globalThis.setTimeout(resolve, 3000)),
             ]);
             await this.saveGeocache();
         } catch {

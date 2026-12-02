@@ -65,7 +65,7 @@ export abstract class TripsElement<S extends TargetSettings> extends IobWebCompo
 
     #objects: ObjectsLoad | null = null;
 
-    readonly #timers = new Set<ReturnType<typeof setTimeout>>();
+    readonly #timers = new Set<number>();
 
     protected constructor(styles: string) {
         super();
@@ -81,7 +81,7 @@ export abstract class TripsElement<S extends TargetSettings> extends IobWebCompo
     override disconnectedCallback(): void {
         super.disconnectedCallback();
         for (const timer of this.#timers) {
-            clearTimeout(timer);
+            window.clearTimeout(timer);
         }
         this.#timers.clear();
     }
@@ -102,7 +102,7 @@ export abstract class TripsElement<S extends TargetSettings> extends IobWebCompo
      * @param delay in ms
      */
     protected later(delay: number): void {
-        const timer = setTimeout(() => {
+        const timer = window.setTimeout(() => {
             this.#timers.delete(timer);
             this.refresh();
         }, delay);

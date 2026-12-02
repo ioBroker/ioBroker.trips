@@ -190,6 +190,8 @@ export class Geocoder {
         private readonly userAgent: string,
         private readonly language: string,
         private readonly log: ioBroker.Logger,
+        /** `adapter.delay`: stops with the adapter */
+        private readonly delay: (ms: number) => Promise<void>,
     ) {
         this.languages = acceptLanguage(language);
     }
@@ -251,9 +253,9 @@ export class Geocoder {
         if (key in this.cache) {
             return this.cache[key] || null;
         }
-        const wait = this.lastRequest + MIN_INTERVAL - Date.now();
-        if (wait > 0) {
-            await new Promise(resolve => setTimeout(resolve, wait));
+        const pause = this.lastRequest + MIN_INTERVAL - Date.now();
+        if (pause > 0) {
+            await this.delay(pause);
         }
         this.lastRequest = Date.now();
         try {
