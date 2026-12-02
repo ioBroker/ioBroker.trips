@@ -335,7 +335,7 @@ understand; the end of the alarm is spoken with the volume of the device.
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 0.0.5 (2026-12-02)
 * (@GermanBluefox) first version on npm; the integration tests run again (js-controller 8)
 
 ### 0.0.4 (2026-12-02)

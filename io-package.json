@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "trips",
-    "version": "0.0.4",
+    "version": "0.0.5",
     "news": {
+      "0.0.5": {
+        "en": "first version on npm; the integration tests run again (js-controller 8)",
+        "de": "Erste Version auf npm; der Integrationstest läuft erneut (js-controller 8)",
+        "ru": "первая версия на npm; интеграционные тесты запускаются снова (js-controller 8)",
+        "pt": "1ª versão no npm; os testes de integração recomeçam (js-controller 8)",
+        "nl": "eerste versie op npm; de integratietests worden opnieuw uitgevoerd (js-controller 8)",
+        "fr": "première version sur npm ; reprise des tests d'intégration (js-controller 8)",
+        "it": "prima versione su npm; nuovi test di integrazione (js-controller 8)",
+        "es": "primera versión en npm; las pruebas de integración se vuelven a hacer (js-controller 8)",
+        "pl": "pierwsza wersja na npm; testy integracyjne działają ponownie (js-controller 8)",
+        "uk": "перша версія на npm; тести інтеграції виконуються знову (js-контролер 8)",
+        "zh-cn": "npm 上的第一个版本；集成测试再次运行（js-controller 8）"
+      },
       "0.0.4": {
         "en": "watch: the alarm is over by itself when the positions stay inside the circle for a minute (message, spoken); the spoken alarm repeats until it is acknowledged, the watch ends or it is over",
         "de": "Uhr: Der Alarm erlischt von selbst, wenn die Positionen eine Minute im Kreis bleiben (Nachricht, gesprochen); er wiederholt sich, bis er bestätigt wird, die Uhr endet oder vorbei ist",
