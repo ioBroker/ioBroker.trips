@@ -102,8 +102,17 @@ describe('trips: adapter', () => {
             await setState('0_userdata.0.car.position', { val: `${LAT};${lon.toFixed(7)}`, ack: true, ts });
         }
         await waitFor(async () => (await getState('trips.0.Car.live.active'))?.val === true);
-        const live = await getState('trips.0.Car.live.distance');
-        assert.ok(live.val > 9, `live distance ${live.val}`);
+        // the live states are written once per second of the wall clock, the positions came faster: the next tick
+        // writes the rest
+        let live = null;
+        try {
+            await waitFor(async () => {
+                live = await getState('trips.0.Car.live.distance');
+                return live?.val > 9;
+            });
+        } catch {
+            assert.fail(`live distance ${live?.val}`);
+        }
 
         const previousId = (await getState('trips.0.Car.lastTrip.id'))?.val;
         await setState('trips.0.Car.control.endTrip', { val: true, ack: false });

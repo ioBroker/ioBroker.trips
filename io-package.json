@@ -95,8 +95,7 @@
     ],
     "licenseInformation": {
       "license": "MIT",
-      "type": "free",
-      "link": "https://github.com/ioBroker/ioBroker.trips/blob/main/LICENSE"
+      "type": "free"
     },
     "platform": "Javascript/Node.js",
     "icon": "trips.svg",
@@ -111,8 +110,10 @@
     "connectionType": "local",
     "dataSource": "push",
     "messagebox": true,
+    "nogit": true,
     "adminUI": {
-      "config": "json"
+      "config": "json",
+      "tab": "json"
     },
     "dependencies": [
       {
