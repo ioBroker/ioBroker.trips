@@ -313,7 +313,7 @@ watch go to the same messenger.
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 0.0.2 (2026-12-02)
 * (@GermanBluefox) initial release
 * (@GermanBluefox) measured consumption (counter, level/SoC, flow), share under sail for boats, anchor/position watch, logbook with change log and CSV export
 * (@GermanBluefox) widgets: trip map and trip list
