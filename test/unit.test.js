@@ -691,6 +691,76 @@ describe('boat: sailing and motoring', () => {
     });
 });
 
+describe('anchor holding: the chain on the bottom starts and ends the watch', () => {
+    const { AnchorTracker } = require('../build/lib/anchor');
+    const SETTINGS = { bowHeight: 1.5, gpsToBow: 0, margin: 5 };
+    const pos = { lat: LAT, lon: LON };
+
+    it('holds above depth + bow height, lifted only 1 m below it (hysteresis)', () => {
+        // 6 m depth: on the bottom above 7.5 m chain, hanging free below 6.5 m
+        const anchor = new AnchorTracker(SETTINGS);
+        anchor.onDepth(6);
+        anchor.onChain(0, 0, pos);
+        assert.strictEqual(anchor.onChain(3, 1000, pos), 'dropped');
+        assert.strictEqual(anchor.onChain(7, 2000, pos), null);
+        assert.strictEqual(anchor.state.holding, false, 'the chain does not reach the bottom yet');
+        assert.strictEqual(anchor.onChain(8, 3000, pos), 'bottom');
+        assert.strictEqual(anchor.state.holding, true);
+        assert.strictEqual(anchor.onChain(7, 4000, pos), null, 'inside the hysteresis');
+        assert.strictEqual(anchor.onChain(7.6, 5000, pos), null);
+        assert.strictEqual(anchor.onChain(6.8, 6000, pos), null);
+        assert.strictEqual(anchor.state.holding, true);
+        assert.strictEqual(anchor.onChain(6.4, 7000, pos), 'lifted');
+        assert.strictEqual(anchor.state.holding, false);
+        assert.strictEqual(anchor.onChain(7, 8000, pos), null, 'paid out again, not on the bottom yet');
+        assert.strictEqual(anchor.onChain(8, 9000, pos), 'bottom', 'set again');
+        assert.strictEqual(anchor.onChain(0.5, 10000, pos), 'up');
+        assert.strictEqual(anchor.state.holding, false);
+    });
+
+    it('lifted and up also when the anchor position is not known (chain out at the start)', () => {
+        const anchor = new AnchorTracker(SETTINGS);
+        anchor.onDepth(6);
+        // read at the start, not live: no position
+        assert.strictEqual(anchor.onChain(30, 0, null), null);
+        assert.strictEqual(anchor.state.lat, null);
+        assert.strictEqual(anchor.state.holding, true, 'the chain lies on the bottom');
+        assert.strictEqual(anchor.onChain(20, 1000, pos), null);
+        assert.strictEqual(anchor.onChain(6.2, 2000, pos), 'lifted');
+        assert.strictEqual(anchor.state.lat, LAT, 'the anchor hangs under the bow');
+        assert.strictEqual(anchor.onChain(0, 3000, pos), 'up');
+
+        const up = new AnchorTracker(SETTINGS);
+        up.onDepth(6);
+        up.onChain(30, 0, null);
+        assert.strictEqual(up.onChain(0.5, 1000, pos), 'up', 'without passing the hysteresis');
+    });
+
+    it('a short chain in the harbour never holds', () => {
+        const anchor = new AnchorTracker(SETTINGS);
+        anchor.onDepth(4);
+        anchor.onChain(0, 0, pos);
+        anchor.onChain(2, 1000, pos);
+        assert.strictEqual(anchor.state.holding, false);
+        anchor.onChain(0, 2000, pos);
+        assert.strictEqual(anchor.state.holding, false);
+    });
+
+    it('without a depth any chain out holds', () => {
+        const anchor = new AnchorTracker(SETTINGS);
+        anchor.onChain(0, 0, pos);
+        assert.strictEqual(anchor.onChain(3, 1000, pos), 'dropped');
+        assert.strictEqual(anchor.state.holding, true);
+        assert.strictEqual(anchor.onChain(0, 2000, pos), 'up');
+    });
+
+    it('an anchor saved on the bottom by an older version holds', () => {
+        const anchor = new AnchorTracker(SETTINGS, { chain: 20, depth: 6, lat: LAT, lon: LON, bottom: true });
+        assert.strictEqual(anchor.state.holding, true);
+        assert.strictEqual(new AnchorTracker(SETTINGS, { chain: 0 }).state.holding, false);
+    });
+});
+
 describe('anchor watch', () => {
     const { PositionWatch } = require('../build/lib/watch');
     const at = (meters, ts) => ({ ts, lat: LAT, lon: LON + meters / M_PER_DEG_LON });

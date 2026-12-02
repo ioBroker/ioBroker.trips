@@ -142,10 +142,11 @@ outside, the alarm comes again. `watch.signalLost` is set when no position came 
   `<object>/watchTrack.json`, so it survives a restart, and read by the anchor widget with the message
   `getWatchTrack` (`{ object }` → `{ since, points: [[lat, lon, ts], ...], active }`). A new watch starts a new
   track; positions in a privacy zone are not recorded.
-- **Boats** never end the watch by themselves, also not when the engine runs (charging at anchor). Switch it off by
-  hand.
+- **Boats** without a chain counter never end the watch by themselves, also not when the engine runs (charging at
+  anchor). Switch it off by hand.
 - **Cars**: the ignition ends the watch. A car that is moved without the ignition (towed away) gives the alarm.
-- `Start the watch at the end of each trip` switches it on automatically at the place where the trip ended.
+- `Start the watch at the end of each trip` switches it on automatically at the place where the trip ended - boats
+  with a chain counter: only when the chain lies on the bottom, see below.
 - **Boats with a chain counter**: with a state of the chain out (meters) and the depth, the watch sets its radius
   itself. The chain, stretched from the bow roller to the anchor, reaches `√(chain² − (depth + bow height)²)`. The
   boat lies head to the anchor, so the GPS antenna swings the distance from the bow roller to the antenna further
@@ -165,12 +166,15 @@ outside, the alarm comes again. `watch.signalLost` is set when no position came 
       boat and the radius twice the reach of the chain plus the bow distance. Write the anchor position to
       `watch.latitude`/`.longitude` and the radius becomes the one around the anchor.
     - A radius written to `watch.radius` by hand stays until the chain or the depth changes.
-    - With `Start the watch at the end of each trip` the watch starts when the anchor lies on the bottom (without a
-      depth state: when it leaves the bow roller), and the trip ends there - not only after 30 minutes standing, which
-      a boat swinging on a long chain may never reach. Anchor up (chain below 1 m) ends the watch.
-    - The anchor did not hold: taking the chain in until the anchor hangs free (1 m less than depth + bow height)
-      pauses the watch; the next time the chain reaches the bottom it starts again around the new place. So does a
-      watch started by hand, if the anchor goes down again within 30 minutes. Each start and end goes to the
+    - With `Start the watch at the end of each trip` the watch starts only when the anchor lies on the bottom: more
+      chain out than depth + bow height (without a depth state: when it leaves the bow roller). The trip ends there -
+      not only after 30 minutes standing, which a boat swinging on a long chain may never reach. The end of a trip
+      alone starts no watch: a boat in the harbour with the chain in gets none.
+    - Taking the chain in until the anchor hangs free (1 m less than depth + bow height) ends the watch, also one
+      started by hand; anchor up (chain below 1 m) as well. The 1 m between the two thresholds is the hysteresis: a
+      chain just at the depth does not switch the watch on and off. The next time the chain reaches the bottom the
+      watch starts again around the new place (the anchor did not hold and is set again) - also without `Start the
+      watch at the end of each trip`, if the anchor goes down again within 30 minutes. Each start and end goes to the
       messenger.
     - A chain counter that falls by more than 5 m at once (reset, restarted script) does not end the watch: the log
       warns, switch it off by hand. A dragging anchor that reaches deeper water does not count as lifted.
@@ -317,6 +321,7 @@ watch go to the same messenger.
 * (@GermanBluefox) anchor watch: radius from the chain counter and the depth, the center at the anchor; height of the bow roller and distance from the bow to the GPS antenna, the anchor moved to the bow with the heading
 * (@GermanBluefox) widget "Anchor watch" (`iob-trips-anchor`): circle, anchor, boat in its heading, distance, chain, depth and bearing, buttons to arm the watch and to acknowledge the alarm
 * (@GermanBluefox) track of the anchor watch: recorded by the adapter, shown in the anchor widget
+* (@GermanBluefox) anchor watch with a chain counter: starts only with more chain out than depth + bow height, also at the end of a trip, and ends when the chain is taken in again (1 m hysteresis), also a watch around the boat
 * (@GermanBluefox) maps without the "Leaflet" prefix in the attribution
 * (@GermanBluefox) logbook: place names in the language of the system or in English, Greek in Latin letters
 * (@GermanBluefox) trip map and anchor watch: a click on a small map opens it large in a dialog

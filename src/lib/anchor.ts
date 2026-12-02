@@ -44,6 +44,12 @@ export interface AnchorState {
     bottom: boolean;
     /** The position is the one of the bow: moved forward with the heading, or set by hand. False: it is the antenna */
     exact: boolean;
+    /**
+     * The chain reaches the bottom, whether the position of the anchor is known or not. Set with more chain than
+     * depth + bow height (without a depth: any chain out), cleared only when the chain is taken in to LIFT_MARGIN below
+     * that, or the anchor is up: the hysteresis keeps the watch from going on and off around the threshold.
+     */
+    holding: boolean;
 }
 
 /** Less chain than this is anchor up: the counter may stop a little above 0 */
@@ -58,15 +64,17 @@ export const HEADING_STALE = 5 * 60_000;
 
 /**
  * Taken in to this many meters less than depth + bow height, the anchor hangs free: it left the bottom (it did not
- * hold and is set again)
+ * hold and is set again). The hysteresis between the anchor on the bottom (more chain than depth + bow height) and
+ * hanging free.
  */
 export const LIFT_MARGIN = 1;
 
 /**
  * - dropped: the anchor left the bow roller
  * - bottom: the chain reached the bottom, the position is the one of the anchor
- * - lifted: the chain was taken in until the anchor hangs free, it will be set again
- * - up: the anchor is up
+ * - lifted: the chain was taken in until the anchor hangs free, it will be set again (also when the position of the
+ *   anchor is not known)
+ * - up: the anchor is up, after it was dropped or held
  */
 export type AnchorEvent = 'dropped' | 'bottom' | 'lifted' | 'up' | null;
 
@@ -83,6 +91,7 @@ export function emptyAnchor(): AnchorState {
         ts: null,
         bottom: false,
         exact: false,
+        holding: false,
     };
 }
 
@@ -116,6 +125,10 @@ export class AnchorTracker {
         saved?: Partial<AnchorState> | null,
     ) {
         this.st = { ...emptyAnchor(), ...(saved || {}) };
+        if (typeof saved?.holding !== 'boolean') {
+            // saved by a version without it: an anchor on the bottom holds
+            this.st.holding = this.st.bottom;
+        }
     }
 
     get state(): AnchorState {
@@ -178,17 +191,33 @@ export class AnchorTracker {
             return null;
         }
         const previous = st.chain;
+        const wasHolding = st.holding;
         st.chain = chain;
         st.chainTs = ts;
         if (chain < CHAIN_UP) {
-            const wasDown = st.lat !== null;
+            const wasDown = st.lat !== null || wasHolding;
             st.lat = null;
             st.lon = null;
             st.ts = null;
             st.bottom = false;
             st.exact = false;
             st.minDepth = null;
+            st.holding = false;
             return wasDown ? 'up' : null;
+        }
+        // only while chain is taken in: a dragging anchor in deeper water must not count as lifted
+        if (wasHolding && previous !== null && chain < previous && this.hangsFree(chain)) {
+            // did not hold: taken in until the anchor is off the bottom; it hangs under the bow now
+            st.holding = false;
+            st.bottom = false;
+            st.minDepth = null;
+            if (position) {
+                this.placeFromGps(position, ts);
+            }
+            return 'lifted';
+        }
+        if (st.depth === null || this.reachesBottom(chain)) {
+            st.holding = true;
         }
         if (st.lat === null) {
             // only a drop seen from its start tells where the anchor is: chain that was out already does not
@@ -203,16 +232,6 @@ export class AnchorTracker {
                 return 'bottom';
             }
             return 'dropped';
-        }
-        // only while chain is taken in: a dragging anchor in deeper water must not count as lifted
-        if (st.bottom && previous !== null && chain < previous && this.hangsFree(chain)) {
-            // did not hold: taken in until the anchor is off the bottom; it hangs under the bow now
-            st.bottom = false;
-            st.minDepth = null;
-            if (position) {
-                this.placeFromGps(position, ts);
-            }
-            return 'lifted';
         }
         if (position && !st.bottom && this.reachesBottom(chain)) {
             this.placeFromGps(position, ts);
@@ -277,6 +296,7 @@ export class AnchorTracker {
             st.ts = ts;
             st.bottom = true;
             st.exact = true;
+            st.holding = true;
             if (st.minDepth === null) {
                 st.minDepth = st.depth;
             }

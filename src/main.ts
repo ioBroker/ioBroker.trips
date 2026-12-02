@@ -568,8 +568,9 @@ export class TripsAdapter extends Adapter {
             }
             const chain = anchor.state.chain;
             const onAnchor = this.watchOnAnchor(rt);
+            const holding = anchor.state.holding;
             const event = anchor.onChain(value, state.ts || Date.now(), live ? rt.detector.lastFix : null);
-            this.onAnchorEvent(rt, event, { before: chain, onAnchor, live });
+            this.onAnchorEvent(rt, event, { before: chain, onAnchor, holding, live });
             if (chain !== anchor.state.chain || event) {
                 this.updateAnchorWatch(rt);
                 this.enqueue(rt, () => this.saveAnchor(rt));
@@ -623,6 +624,8 @@ export class TripsAdapter extends Adapter {
      * - The watch starts when the anchor lies on the bottom (without a depth: when it was dropped), if `watchAuto` is
      *   set or the anchor ended the watch shortly before, and the trip ends there.
      * - It ends when the anchor comes up or hangs free again (it did not hold), and starts again at the next bottom.
+     *   Also a watch around the boat (started by hand, the anchor position not known) ends so, if the chain was on
+     *   the bottom before: taking it in means leaving.
      * - A chain counter that falls by many meters at once (a reset, a restarted script) ends nothing: a real anchor
      *   comes up step by step.
      *
@@ -631,12 +634,13 @@ export class TripsAdapter extends Adapter {
      * @param context the chain before, the watch was around the anchor, a change now (not the start of the adapter)
      * @param context.before meters of chain before
      * @param context.onAnchor the watch was around the anchor
+     * @param context.holding the chain was on the bottom before
      * @param context.live a change now, not the value read at the start
      */
     private onAnchorEvent(
         rt: ObjectRuntime,
         event: AnchorEvent,
-        context: { before: number | null; onAnchor: boolean; live: boolean },
+        context: { before: number | null; onAnchor: boolean; holding: boolean; live: boolean },
     ): void {
         const a = rt.anchor?.state;
         if (!event || !a) {
@@ -651,7 +655,7 @@ export class TripsAdapter extends Adapter {
                     ? `${name}: anchor up`
                     : `${name}: anchor off the bottom (chain ${a.chain} m${a.depth !== null ? `, depth ${a.depth} m` : ''}), it is set again`,
             );
-            if (!watch.state.active || !context.onAnchor) {
+            if (!watch.state.active || !(context.onAnchor || context.holding)) {
                 return;
             }
             const step = context.before !== null && a.chain !== null ? context.before - a.chain : Infinity;
@@ -1807,6 +1811,7 @@ export class TripsAdapter extends Adapter {
                           lon: rt.anchor.state.lon,
                           ts: rt.anchor.state.ts,
                           bottom: rt.anchor.state.bottom,
+                          holding: rt.anchor.state.holding,
                           exact: rt.anchor.state.exact,
                           bowHeight: rt.settings.anchor.bowHeight,
                           gpsToBow: rt.settings.anchor.gpsToBow,
@@ -1951,6 +1956,15 @@ export class TripsAdapter extends Adapter {
     /** Starts the watch at the end of a trip, if configured */
     private autoWatch(rt: ObjectRuntime, trip: FinishedTrip): void {
         if (!rt.config.watchAuto || rt.watch.state.active) {
+            return;
+        }
+        const anchor = rt.anchor?.state;
+        if (anchor && !anchor.holding) {
+            // boats with a chain counter: only chain on the bottom starts the watch, not a trip ending in the harbour
+            const depth = anchor.depth === null ? '' : `, depth ${round(anchor.depth, 1)} m`;
+            this.log.info(
+                `${rt.config.name}: no watch at the end of the trip - chain ${anchor.chain === null ? 'unknown' : `${round(anchor.chain, 1)} m`}${depth}`,
+            );
             return;
         }
         const end = trip.points[trip.points.length - 1] ?? rt.detector.lastFix;

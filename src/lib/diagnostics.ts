@@ -126,6 +126,11 @@ export interface DiagnosticsAnchor {
     ts: number | null;
     /** The position is final: the chain reached the bottom, or it was set by hand */
     bottom: boolean;
+    /**
+     * The chain reaches the bottom (more than depth + bow height), until it is taken in to 1 m below that: only then
+     * the watch starts by itself, and it ends when this goes off
+     */
+    holding: boolean;
     /** The position is the one of the bow (moved with the heading, or set by hand), else the one of the antenna */
     exact: boolean;
     bowHeight: number;
