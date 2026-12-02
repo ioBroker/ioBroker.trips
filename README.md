@@ -335,7 +335,7 @@ understand; the end of the alarm is spoken with the volume of the device.
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 0.0.4 (2026-12-02)
 * (@GermanBluefox) watch: the alarm is over by itself when the positions stay inside the circle for a minute (message, spoken); the spoken alarm repeats until it is acknowledged, the watch ends or it is over
 
 ### 0.0.3 (2026-12-02)

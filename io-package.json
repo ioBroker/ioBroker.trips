@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "trips",
-    "version": "0.0.3",
+    "version": "0.0.4",
     "news": {
+      "0.0.4": {
+        "en": "watch: the alarm is over by itself when the positions stay inside the circle for a minute (message, spoken); the spoken alarm repeats until it is acknowledged, the watch ends or it is over",
+        "de": "Uhr: Der Alarm erlischt von selbst, wenn die Positionen eine Minute im Kreis bleiben (Nachricht, gesprochen); er wiederholt sich, bis er bestätigt wird, die Uhr endet oder vorbei ist",
+        "ru": "часы: будильник отключается сам по себе, когда позиции остаются внутри круга в течение минуты (сообщение, речь); звуковой сигнал повторяется до тех пор, пока он не будет подтвержден, часы не закончатся или не закончатся",
+        "pt": "relógio: o alarme termina sozinho quando as posições ficam dentro do círculo por um minuto (mensagem, falada); o alarme falado se repete até ser reconhecido, finalizado ou encerrado",
+        "nl": "horloge: het alarm is vanzelf afgelopen als de posities een minuut binnen de cirkel blijven (bericht, gesproken); het gesproken alarm wordt herhaald totdat het wordt bevestigd, het horloge stopt of het voorbij is",
+        "fr": "montre : l'alarme se déclenche d'elle-même lorsque les positions restent dans le cercle pendant une minute (message, voix) ; l'alarme se répète jusqu'à ce que la montre soit terminée",
+        "it": "orologio: la sveglia scatta da sola quando le posizioni rimangono nel cerchio per un minuto (messaggio, parlato); la sveglia si ripete finché non viene riconosciuta, l'orologio scade o è finito",
+        "es": "reloj: la alarma se apaga sola cuando las posiciones permanecen dentro del círculo durante un minuto (mensaje, voz); la alarma hablada se repite hasta que se confirma, el reloj termina o termina",
+        "pl": "zegarek: alarm kończy się sam, gdy pozycje pozostają wewnątrz koła przez minutę (wiadomość, wypowiedź); alarm wypowiadany powtarza się, aż zostanie uznany, zegarek się skończy lub się skończy",
+        "uk": "годинник: будильник закінчується сам по собі, коли позиції залишаються всередині кола протягом хвилини (повідомлення, вимовлене); вимовлений сигнал тривоги повторюється, поки він не буде визнаний, годинник не закінчиться або він не закінчиться",
+        "zh-cn": "监视：当位置在圆圈内停留一分钟（消息、口音）时，闹钟会自行结束；重复发出的警报直到得到确认、监视结束或结束"
+      },
       "0.0.3": {
         "en": "watch: every change to the messenger - on and off also by hand, at the end of a trip and by the ignition, a new radius, the acknowledged alarm, a chain counter that fell at once\nwatch: speech output (e.g. sayit, alexa2) - alarms only or also the changes, per object; the alarm repeats until it is acknowledged, with its own volume",
         "de": "Beobachten: Jeder Kurierwechsel — an und aus, auch von Hand, am Ende einer Fahrt und bei Zündung, neuer Radius, quittierten Alarm, sofort fallender Kettenzähler\nansehen: Sprachausgabe (z. B. sayit, alexa2) — nur Alarme oder auch Änderungen pro Objekt; wiederholt sich, bis er bestätigt wird, mit eigener Lautstärke",
