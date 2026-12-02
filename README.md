@@ -131,8 +131,10 @@ Trips without a known engine state are not part of the share.
 `watch.active = true` takes the last position as the center of a circle with the radius `watch.radius`
 (default: boat 50 m, car 100 m). The alarm `watch.alarm` comes when three positions in a row are outside of the
 circle, so one GPS outlier gives no alarm. Writing `false` to `watch.alarm` acknowledges it; if the object stays
-outside, the alarm comes again. `watch.signalLost` is set when no position came for the configured minutes
-(default: boat 5, car 30, person 60).
+outside, the alarm comes again. The alarm is also over by itself when the positions stay inside the circle again for
+a minute - a boat swinging around the edge of the circle does not switch it on and off; leaving the circle again
+gives a new alarm. `watch.signalLost` is set when no position came for the configured minutes (default: boat 5,
+car 30, person 60).
 
 - `watch.latitude`/`.longitude` can be corrected by hand, e.g. to the real position of the anchor ahead of the boat.
 - `watch.distance` is the current distance from the center, `watch.maxDistance` the swing circle: the farthest
@@ -183,8 +185,8 @@ outside, the alarm comes again. `watch.signalLost` is set when no position came 
     - The diagnostics tab shows the chain, the depth, the anchor position and where the radius comes from.
 - The alarms and every change of the watch go to the messenger of the notifications (can be switched off per
   object): on and off (by hand, at the end of a trip, by the anchor, by the ignition), a new radius (once it stayed
-  for 30 s - the chain goes out meter by meter), the alarm, its acknowledgement, positions lost and back, a chain
-  counter that fell at once.
+  for 30 s - the chain goes out meter by meter), the alarm, its acknowledgement, its end (back inside), positions
+  lost and back, a chain counter that fell at once.
 - The watch can speak, see [Speech output](#speech-output).
 
 ## Logbook
@@ -311,13 +313,15 @@ The texts of the watch can be spoken: enter the state of a text-to-speech adapte
 e.g. `sayit.0.tts.text` or `alexa2.0.Echo-Devices.<serial>.Commands.speak` (several separated by commas). Per object,
 `Speech output of the watch` selects what is spoken:
 
-- `Alarms only` (default): the alarm and the lost positions
+- `Alarms only` (default): the alarm, its end and the lost positions
 - `Alarms and changes`: also everything that goes to the messenger
 - `Off`
 
-The alarm is spoken again every `Repeat the alarm every` seconds (default 60, 0 = once) until it is acknowledged
-(`watch.alarm` = false, e.g. with the button of the anchor widget) or the watch ends, also after a restart of the
-adapter. With `Volume of the alarms` the alarms are written as `volume;text`, which sayit and alexa2 understand.
+The alarm is spoken again every `Repeat the alarm every` seconds (default 60, 0 = once) with the current distance,
+as long as it is on: until it is acknowledged (`watch.alarm` = false, e.g. with the button of the anchor widget), the
+watch ends or the boat is back inside the circle for a minute - also after a restart of the adapter. With
+`Volume of the alarms` the alarm and the lost positions are written as `volume;text`, which sayit and alexa2
+understand; the end of the alarm is spoken with the volume of the device.
 
 ## Todo
 
@@ -331,6 +335,9 @@ adapter. With `Volume of the alarms` the alarms are written as `volume;text`, wh
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (@GermanBluefox) watch: the alarm is over by itself when the positions stay inside the circle for a minute (message, spoken); the spoken alarm repeats until it is acknowledged, the watch ends or it is over
+
 ### 0.0.3 (2026-12-02)
 * (@GermanBluefox) watch: every change to the messenger - on and off also by hand, at the end of a trip and by the ignition, a new radius, the acknowledged alarm, a chain counter that fell at once
 * (@GermanBluefox) watch: speech output (e.g. sayit, alexa2) - alarms only or also the changes, per object; the alarm repeats until it is acknowledged, with its own volume

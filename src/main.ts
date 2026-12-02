@@ -876,13 +876,14 @@ export class TripsAdapter extends Adapter {
      *
      * @param rt the object
      * @param message the text
-     * @param alarm an alarm, not a change: spoken also with `watchSpeech` = alarms, and louder
+     * @param alarm an alarm or its end, not a change: spoken also with `watchSpeech` = alarms
+     * @param loud with the volume of the alarms
      */
-    private announce(rt: ObjectRuntime, message: string, alarm: boolean): void {
+    private announce(rt: ObjectRuntime, message: string, alarm: boolean, loud = alarm): void {
         if (rt.config.watchNotify !== false) {
             this.sendNotification(message, rt.config.name);
         }
-        this.speak(rt, message, alarm);
+        this.speak(rt, message, alarm, loud);
     }
 
     /**
@@ -890,9 +891,10 @@ export class TripsAdapter extends Adapter {
      *
      * @param rt the object
      * @param message the text
-     * @param alarm with the volume of the alarms
+     * @param alarm an alarm or its end: spoken also with `watchSpeech` = alarms
+     * @param loud with the volume of the alarms
      */
-    private speak(rt: ObjectRuntime, message: string, alarm: boolean): void {
+    private speak(rt: ObjectRuntime, message: string, alarm: boolean, loud = alarm): void {
         if (!shouldSpeak(rt.config.watchSpeech, alarm)) {
             return;
         }
@@ -900,7 +902,7 @@ export class TripsAdapter extends Adapter {
         if (!ids.length) {
             return;
         }
-        const volume = alarm ? configNumber(this.config.speechAlarmVolume, NaN) : NaN;
+        const volume = loud ? configNumber(this.config.speechAlarmVolume, NaN) : NaN;
         const value = speechValue(message, volume);
         for (const id of ids) {
             this.setForeignStateAsync(id, value, false).catch(e =>
@@ -1008,6 +1010,14 @@ export class TripsAdapter extends Adapter {
             this.log.warn(message);
             this.announce(rt, message, true);
             this.repeatAlarmSpeech(rt);
+        } else if (event === 'alarmEnd') {
+            const watch = rt.watch.state;
+            const title = text(lang, rt.settings.type === 'boat' ? 'anchorAlarm' : 'positionAlarm');
+            message = `${rt.config.name}: ${title} ${text(lang, 'alarmOver', { distance: watch.distance ?? 0, radius: watch.radius })}`;
+            this.log.info(message);
+            this.stopAlarmSpeech(rt);
+            // spoken like the alarm, but not as loud
+            this.announce(rt, message, true, false);
         } else if (event === 'signalLost') {
             message = `${rt.config.name}: ${text(lang, 'signalLost', { minutes: Math.round(rt.settings.watch.signalLostSeconds / 60) })}`;
             this.log.warn(message);

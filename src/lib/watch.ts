@@ -22,6 +22,8 @@ export interface WatchState {
     signalLost: boolean;
     /** Positions outside the circle one after the other */
     outside: number;
+    /** During an alarm: wall clock since the positions are inside the circle again, null = outside */
+    backSince: number | null;
     /** Wall clock of the last position */
     lastFix: number | null;
 }
@@ -31,9 +33,18 @@ export interface WatchSettings {
     confirmFixes: number;
     /** No positions for this long is an alarm too; 0 = off */
     signalLostSeconds: number;
+    /** The alarm is over when the positions stay inside the circle this long; default ALARM_CLEAR_SECONDS */
+    alarmClearSeconds?: number;
 }
 
-export type WatchEvent = 'alarm' | 'signalLost' | 'signalBack' | null;
+/**
+ * Seconds the positions must stay inside the circle to end the alarm: a boat that swings around the edge of the
+ * circle does not switch it on and off with each position
+ */
+export const ALARM_CLEAR_SECONDS = 60;
+
+/** alarmEnd: back inside the circle, the alarm is over without being acknowledged */
+export type WatchEvent = 'alarm' | 'alarmEnd' | 'signalLost' | 'signalBack' | null;
 
 export function emptyWatch(radius: number): WatchState {
     return {
@@ -47,6 +58,7 @@ export function emptyWatch(radius: number): WatchState {
         alarm: false,
         signalLost: false,
         outside: 0,
+        backSince: null,
         lastFix: null,
     };
 }
@@ -104,6 +116,7 @@ export class PositionWatch {
     acknowledge(): void {
         this.st.alarm = false;
         this.st.outside = 0;
+        this.st.backSince = null;
     }
 
     /** Moves the center, e.g. to the real position of the anchor */
@@ -112,6 +125,7 @@ export class PositionWatch {
         this.st.lon = lon;
         this.st.maxDistance = 0;
         this.st.outside = 0;
+        this.st.backSince = null;
         this.previousDistance = null;
     }
 
@@ -142,12 +156,21 @@ export class PositionWatch {
 
         if (d > st.radius) {
             st.outside++;
+            st.backSince = null;
             if (st.outside >= this.settings.confirmFixes && !st.alarm) {
                 st.alarm = true;
                 event = 'alarm';
             }
         } else {
             st.outside = 0;
+            if (st.alarm) {
+                st.backSince ??= now;
+                if (now - st.backSince >= (this.settings.alarmClearSeconds ?? ALARM_CLEAR_SECONDS) * 1000) {
+                    st.alarm = false;
+                    st.backSince = null;
+                    event = 'alarmEnd';
+                }
+            }
         }
         return event;
     }
@@ -160,6 +183,8 @@ export class PositionWatch {
         const last = st.lastFix ?? st.since ?? now;
         if (now - last > this.settings.signalLostSeconds * 1000) {
             st.signalLost = true;
+            // where the boat is now is not known: back inside counts again from the next position
+            st.backSince = null;
             return 'signalLost';
         }
         return null;

@@ -783,6 +783,40 @@ describe('anchor watch', () => {
         assert.strictEqual(watch.onFix(at(80, 10000), 10000), 'alarm', 'again after the acknowledgement');
     });
 
+    it('the alarm is over when the boat stays back inside the circle for a minute', () => {
+        const watch = new PositionWatch({ confirmFixes: 3, signalLostSeconds: 300 }, 50);
+        watch.activate(LAT, LON, 0);
+        watch.onFix(at(60, 1000), 1000);
+        watch.onFix(at(60, 2000), 2000);
+        assert.strictEqual(watch.onFix(at(60, 3000), 3000), 'alarm');
+        // swings back in, out again before a minute is over: still the alarm
+        assert.strictEqual(watch.onFix(at(40, 4000), 4000), null);
+        assert.strictEqual(watch.onFix(at(40, 50000), 50000), null);
+        assert.strictEqual(watch.onFix(at(55, 60000), 60000), null, 'out again, no second alarm');
+        assert.strictEqual(watch.state.alarm, true);
+        // back inside: the minute counts from here
+        assert.strictEqual(watch.onFix(at(40, 70000), 70000), null);
+        assert.strictEqual(watch.onFix(at(30, 120000), 120000), null);
+        assert.strictEqual(watch.onFix(at(30, 130000), 130000), 'alarmEnd');
+        assert.strictEqual(watch.state.alarm, false);
+        assert.strictEqual(watch.onFix(at(30, 200000), 200000), null, 'only once');
+        // out again: a new alarm
+        watch.onFix(at(70, 201000), 201000);
+        watch.onFix(at(70, 202000), 202000);
+        assert.strictEqual(watch.onFix(at(70, 203000), 203000), 'alarm');
+    });
+
+    it('lost positions during the alarm: back inside counts again from the next position', () => {
+        const watch = new PositionWatch({ confirmFixes: 1, signalLostSeconds: 300 }, 50);
+        watch.activate(LAT, LON, 0);
+        assert.strictEqual(watch.onFix(at(60, 1000), 1000), 'alarm');
+        watch.onFix(at(40, 2000), 2000);
+        assert.strictEqual(watch.tick(400000), 'signalLost');
+        assert.strictEqual(watch.onFix(at(40, 500000), 500000), 'signalBack', 'not over yet');
+        assert.strictEqual(watch.state.alarm, true);
+        assert.strictEqual(watch.onFix(at(40, 560000), 560000), 'alarmEnd');
+    });
+
     it('alarm when the positions stop, and when they come back', () => {
         const watch = new PositionWatch({ confirmFixes: 3, signalLostSeconds: 300 }, 50);
         watch.activate(LAT, LON, 0);
@@ -1066,6 +1100,7 @@ describe('logbook', () => {
 
     it('every text of the watch in every language, with its placeholders', () => {
         const keys = {
+            alarmOver: ['distance', 'radius'],
             anchorWatchOn: ['radius'],
             positionWatchOn: ['radius'],
             anchorWatchEnded: [],
