@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "trips",
-    "version": "0.0.5",
+    "version": "0.0.6",
     "news": {
+      "0.0.6": {
+        "en": "the timers of the adapter are stopped with it; the integration test runs with @iobroker/testing\npublished to npm by GitHub Actions (trusted publishing)",
+        "de": "Die Timer des Adapters enden damit; der Integrationstest läuft mit @iobroker /testing\nveröffentlicht auf npm von GitHub Actions (Trusted Publishing)",
+        "ru": "таймеры адаптера останавливаются вместе с ним; интеграционный тест запускается с @iobroker /testing\nопубликовано в npm компанией GitHub Actions (надежная публикация)",
+        "pt": "os timers do adaptador param com ele; o teste de integração é feito com @iobroker /testing\npublicado no npm por GitHub Actions (publicação confiável)",
+        "nl": "de timers van de adapter worden daarmee gestopt; de integratietest wordt uitgevoerd met @iobroker /testing\ngepubliceerd op npm door GitHub Actions (trusted publishing)",
+        "fr": "les minuteries de l'adaptateur s'arrêtent ; le test d'intégration se fait avec @iobroker /testing\npublié sur npm par GitHub Actions (publication sécurisée)",
+        "it": "i timer dell'adattatore si fermano; il test di integrazione viene eseguito con @iobroker /testing\npubblicato su npm da GitHub Actions (editore affidabile)",
+        "es": "los temporizadores del adaptador se detienen; la prueba de integración se ejecuta con @iobroker /testing\npublicado en npm por GitHub Actions (publicación confiable)",
+        "pl": "timery adaptera są z nim zatrzymywane; test integracji działa z @iobroker /testing\nopublikowane do npm przez GitHub Actions (zaufane publikowanie)",
+        "uk": "з ним зупиняються таймери адаптера; тест інтеграції виконується з @iobroker /testing\nопубліковано в npm за допомогою GitHub Actions (довірена публікація)",
+        "zh-cn": "适配器的计时器随之停止；集成测试使用 @iobroker /testing 运行\n由 GitHub Actions 发布到 npm（可信发布）"
+      },
       "0.0.5": {
         "en": "first version on npm; the integration tests run again (js-controller 8)",
         "de": "Erste Version auf npm; der Integrationstest läuft erneut (js-controller 8)",
