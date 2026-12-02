@@ -69,8 +69,10 @@ export interface TrackedObjectConfig {
     watchAuto: boolean;
     /** Minutes without positions that are an alarm of the watch, 0 = off */
     watchSignalMinutes: ConfigNumber;
-    /** Send the alarms of the watch to the messenger */
+    /** Send the alarms and the changes of the watch to the messenger */
     watchNotify: boolean;
+    /** Speak the watch: none, alarms (also when not set), all = also every change */
+    watchSpeech: 'none' | 'alarms' | 'all';
     /** Boats: state with the meters of chain out (chain counter), empty = the one of the nmea source, if set there */
     anchorChainId: string;
     /** Boats: state with the depth in meters, empty = the depth of the nmea source */
@@ -145,6 +147,12 @@ export interface TripsAdapterConfig {
     notificationUser: string;
     /** Trips shorter than this (in the distance unit of the object) are not notified */
     notificationMinDistance: ConfigNumber;
+    /** States the texts of the watch are written to for the speech output, separated by commas */
+    speechIds: string;
+    /** 1 - 100: volume of the spoken alarms (sayit, alexa2: `70;text`), empty = the volume of the device */
+    speechAlarmVolume: ConfigNumber;
+    /** Seconds between the repetitions of the spoken alarm until it is acknowledged, 0 = once */
+    speechRepeatSeconds: ConfigNumber;
     /** Days after which tracks and coordinates are deleted, 0 = keep forever */
     retentionDays: ConfigNumber;
     /** Seconds between the updates of the live states */

@@ -181,7 +181,11 @@ outside, the alarm comes again. `watch.signalLost` is set when no position came 
     - States for widgets: `anchor.chain`, `anchor.depth`, `anchor.heading`, `anchor.latitude`/`.longitude` (where
       the anchor lies, empty if not known), `anchor.reach` and `anchor.gpsToBow`.
     - The diagnostics tab shows the chain, the depth, the anchor position and where the radius comes from.
-- The alarms go to the messenger of the notifications (can be switched off per object).
+- The alarms and every change of the watch go to the messenger of the notifications (can be switched off per
+  object): on and off (by hand, at the end of a trip, by the anchor, by the ignition), a new radius (once it stayed
+  for 30 s - the chain goes out meter by meter), the alarm, its acknowledgement, positions lost and back, a chain
+  counter that fell at once.
+- The watch can speak, see [Speech output](#speech-output).
 
 ## Logbook
 
@@ -298,8 +302,22 @@ stay for the statistics.
 ## Notifications
 
 Select an instance of `telegram`, `pushover`, `email`, `whatsapp-cmb` or `signal-cmb` and enable
-`Send a summary after each trip` on the object. The text is the one of `lastTrip.summary`. The alarms of the
-watch go to the same messenger.
+`Send a summary after each trip` on the object. The text is the one of `lastTrip.summary`. The alarms and the
+changes of the watch go to the same messenger.
+
+### Speech output
+
+The texts of the watch can be spoken: enter the state of a text-to-speech adapter in `State for the speech output`,
+e.g. `sayit.0.tts.text` or `alexa2.0.Echo-Devices.<serial>.Commands.speak` (several separated by commas). Per object,
+`Speech output of the watch` selects what is spoken:
+
+- `Alarms only` (default): the alarm and the lost positions
+- `Alarms and changes`: also everything that goes to the messenger
+- `Off`
+
+The alarm is spoken again every `Repeat the alarm every` seconds (default 60, 0 = once) until it is acknowledged
+(`watch.alarm` = false, e.g. with the button of the anchor widget) or the watch ends, also after a restart of the
+adapter. With `Volume of the alarms` the alarms are written as `volume;text`, which sayit and alexa2 understand.
 
 ## Todo
 
@@ -313,6 +331,10 @@ watch go to the same messenger.
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (@GermanBluefox) watch: every change to the messenger - on and off also by hand, at the end of a trip and by the ignition, a new radius, the acknowledged alarm, a chain counter that fell at once
+* (@GermanBluefox) watch: speech output (e.g. sayit, alexa2) - alarms only or also the changes, per object; the alarm repeats until it is acknowledged, with its own volume
+
 ### 0.0.2 (2026-12-02)
 * (@GermanBluefox) initial release
 * (@GermanBluefox) measured consumption (counter, level/SoC, flow), share under sail for boats, anchor/position watch, logbook with change log and CSV export

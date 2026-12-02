@@ -489,8 +489,35 @@
                         {
                             "type": "checkbox",
                             "attr": "watchNotify",
-                            "label": "Send the alarms to the messenger",
+                            "label": "Send the alarms and the changes of the watch to the messenger",
+                            "help": "On and off, new radius, alarm, acknowledged, no positions",
                             "default": true,
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        {
+                            "type": "select",
+                            "attr": "watchSpeech",
+                            "label": "Speech output of the watch",
+                            "help": "Needs a state for the speech output in the tab Notifications and storage",
+                            "default": "alarms",
+                            "options": [
+                                {
+                                    "label": "Off",
+                                    "value": "none"
+                                },
+                                {
+                                    "label": "Alarms only",
+                                    "value": "alarms"
+                                },
+                                {
+                                    "label": "Alarms and changes",
+                                    "value": "all"
+                                }
+                            ],
                             "xs": 12,
                             "sm": 6,
                             "md": 4,
@@ -1133,6 +1160,49 @@
                     "help": "In the distance unit of the object",
                     "min": 0,
                     "hidden": "!data.notificationInstance",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 3
+                },
+                "_speechHeader": {
+                    "type": "header",
+                    "text": "Speech output of the watch",
+                    "size": 5,
+                    "newLine": true
+                },
+                "speechIds": {
+                    "type": "objectId",
+                    "label": "State for the speech output",
+                    "help": "The texts of the watch are written there, e.g. sayit.0.tts.text or alexa2.0.Echo-Devices.<serial>.Commands.speak. Several separated by commas",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 8,
+                    "lg": 6,
+                    "xl": 6
+                },
+                "speechAlarmVolume": {
+                    "type": "number",
+                    "label": "Volume of the alarms",
+                    "help": "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device",
+                    "min": 0,
+                    "max": 100,
+                    "hidden": "!data.speechIds",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 3
+                },
+                "speechRepeatSeconds": {
+                    "type": "number",
+                    "label": "Repeat the alarm every",
+                    "unit": "s",
+                    "help": "Until it is acknowledged (watch.alarm = false) or the watch ends. 0 = once",
+                    "min": 0,
+                    "hidden": "!data.speechIds",
                     "xs": 12,
                     "sm": 6,
                     "md": 4,

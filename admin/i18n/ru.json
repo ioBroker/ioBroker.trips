@@ -113,7 +113,6 @@
     "Reverse geocoding (OpenStreetMap Nominatim)": "Обратное геокодирование (OpenStreetMap Nominatim)",
     "Router": "Маршрутизатор",
     "Send a summary after each trip": "Отправлять сводку после каждой поездки",
-    "Send the alarms to the messenger": "Отправлять тревоги в мессенджер",
     "Sends the summary of each trip": "Отправляет сводку каждой поездки",
     "Smaller movements are GPS jitter. Default: car 15, boat 10, person 20": "Меньшие перемещения считаются дрожанием GPS. По умолчанию: автомобиль 15, лодка 10, человек 20",
     "Source type": "Тип источника",
@@ -153,5 +152,19 @@
     "e.g. nmea.0.engineParametersDynamic.fuelRate, the SoC of the car or a meter of the fuel used": "например nmea.0.engineParametersDynamic.fuelRate, заряд автомобиля или счётчик израсходованного топлива",
     "ioBroker.nmea": "ioBroker.nmea",
     "ioBroker.serial-gps": "ioBroker.serial-gps",
-    "kWh": "кВтч"
+    "kWh": "кВтч",
+    "Send the alarms and the changes of the watch to the messenger": "Отправлять тревоги и изменения вахты в мессенджер",
+    "On and off, new radius, alarm, acknowledged, no positions": "Вкл. и выкл., новый радиус, тревога, подтверждение, нет позиций",
+    "Speech output of the watch": "Голосовой вывод вахты",
+    "Needs a state for the speech output in the tab Notifications and storage": "Нужно состояние для голосового вывода на вкладке «Уведомления и хранение»",
+    "Off": "Выкл.",
+    "Alarms only": "Только тревоги",
+    "Alarms and changes": "Тревоги и изменения",
+    "State for the speech output": "Состояние для голосового вывода",
+    "The texts of the watch are written there, e.g. sayit.0.tts.text or alexa2.0.Echo-Devices.<serial>.Commands.speak. Several separated by commas": "Тексты вахты записываются туда, напр. sayit.0.tts.text или alexa2.0.Echo-Devices.<серийный номер>.Commands.speak. Несколько через запятую",
+    "Volume of the alarms": "Громкость тревог",
+    "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100, записывается как громкость;текст (sayit, alexa2). Пусто: громкость устройства",
+    "Repeat the alarm every": "Повторять тревогу каждые",
+    "Until it is acknowledged (watch.alarm = false) or the watch ends. 0 = once": "Пока тревога не подтверждена (watch.alarm = false) или вахта не закончена. 0 = один раз",
+    "s": "с"
 }

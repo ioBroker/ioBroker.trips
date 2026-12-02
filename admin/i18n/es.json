@@ -113,7 +113,6 @@
     "Reverse geocoding (OpenStreetMap Nominatim)": "Geocodificación inversa (OpenStreetMap Nominatim)",
     "Router": "Enrutador",
     "Send a summary after each trip": "Enviar un resumen después de cada viaje",
-    "Send the alarms to the messenger": "Enviar las alarmas a la mensajería",
     "Sends the summary of each trip": "Envía el resumen de cada viaje",
     "Smaller movements are GPS jitter. Default: car 15, boat 10, person 20": "Los movimientos más pequeños son fluctuaciones del GPS. Predeterminado: coche 15, barco 10, persona 20",
     "Source type": "Tipo de fuente",
@@ -153,5 +152,19 @@
     "e.g. nmea.0.engineParametersDynamic.fuelRate, the SoC of the car or a meter of the fuel used": "p. ej. nmea.0.engineParametersDynamic.fuelRate, el SoC del coche o un contador del combustible gastado",
     "ioBroker.nmea": "ioBroker.nmea",
     "ioBroker.serial-gps": "ioBroker.serial-gps",
-    "kWh": "kWh"
+    "kWh": "kWh",
+    "Send the alarms and the changes of the watch to the messenger": "Enviar las alarmas y los cambios de la guardia a la mensajería",
+    "On and off, new radius, alarm, acknowledged, no positions": "Activar y desactivar, nuevo radio, alarma, confirmada, sin posiciones",
+    "Speech output of the watch": "Salida de voz de la guardia",
+    "Needs a state for the speech output in the tab Notifications and storage": "Necesita un estado para la salida de voz en la pestaña Notificaciones y almacenamiento",
+    "Off": "Desactivado",
+    "Alarms only": "Solo alarmas",
+    "Alarms and changes": "Alarmas y cambios",
+    "State for the speech output": "Estado para la salida de voz",
+    "The texts of the watch are written there, e.g. sayit.0.tts.text or alexa2.0.Echo-Devices.<serial>.Commands.speak. Several separated by commas": "Los textos de la guardia se escriben ahí, p. ej. sayit.0.tts.text o alexa2.0.Echo-Devices.<serie>.Commands.speak. Varios separados por comas",
+    "Volume of the alarms": "Volumen de las alarmas",
+    "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100, escrito como volumen;texto (sayit, alexa2). Vacío: el volumen del dispositivo",
+    "Repeat the alarm every": "Repetir la alarma cada",
+    "Until it is acknowledged (watch.alarm = false) or the watch ends. 0 = once": "Hasta que se confirme (watch.alarm = false) o termine la guardia. 0 = una vez",
+    "s": "s"
 }

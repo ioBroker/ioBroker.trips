@@ -38,6 +38,7 @@ import {
     type TripChange,
 } from './lib/logbook';
 import { text } from './lib/texts';
+import { shouldSpeak, SPEECH_REPEAT_DEFAULT, SPEECH_REPEAT_MIN, speechTargets, speechValue } from './lib/speech';
 import type {
     Diagnostics,
     DiagnosticsCounts,
@@ -64,6 +65,8 @@ const IDLE_LIVE_MS = 60000;
 const CHAIN_STEP_MAX = 5;
 /** The anchor ended the watch (up, or lifted to set it again): set again within this time, the watch starts again */
 const WATCH_RESUME_MS = 30 * 60000;
+/** A new radius of the watch goes to the messenger when it stayed this long: chain goes out meter by meter */
+const RADIUS_NOTE_MS = 30_000;
 
 /** current.json: the running trip, so that it survives a restart */
 interface Checkpoint {
@@ -102,6 +105,12 @@ interface ObjectRuntime {
     anchorWritten: Record<string, ioBroker.StateValue>;
     /** Time the anchor ended the watch (up or lifted): setting it again soon after starts the watch again */
     watchEndedByAnchor: number;
+    /** Speaks the alarm again until it is acknowledged */
+    alarmSpeechTimer: ioBroker.Interval | undefined;
+    /** Reports a new radius of the watch once it stays */
+    radiusNoteTimer: ioBroker.Timeout | undefined;
+    /** The radius the messenger knows: the one of the start or of the last report */
+    radiusNoted: number | null;
     /** Measured consumption from a state of the vehicle */
     meter: ConsumptionMeter | null;
     /** Odometer at the start of the running trip */
@@ -268,6 +277,9 @@ export class TripsAdapter extends Adapter {
             anchorHeadingOnlineId: '',
             anchorWritten: {},
             watchEndedByAnchor: 0,
+            alarmSpeechTimer: undefined,
+            radiusNoteTimer: undefined,
+            radiusNoted: null,
             meter: meterStateId
                 ? new ConsumptionMeter(
                       mode,
@@ -323,6 +335,11 @@ export class TripsAdapter extends Adapter {
         if (rt.watch.state.active && rt.watchTrack.track.since !== rt.watch.state.since) {
             // a watch from before this version, or the file was lost
             rt.watchTrack.start(rt.watch.state.since);
+        }
+        rt.radiusNoted = rt.watch.state.radius;
+        if (rt.watch.state.active && rt.watch.state.alarm) {
+            // not acknowledged before the restart
+            this.repeatAlarmSpeech(rt);
         }
         await this.writeWatch(rt);
         const last = rt.trips[rt.trips.length - 1];
@@ -660,17 +677,23 @@ export class TripsAdapter extends Adapter {
             }
             const step = context.before !== null && a.chain !== null ? context.before - a.chain : Infinity;
             if (context.live && step <= CHAIN_STEP_MAX) {
-                watch.deactivate();
+                this.endWatch(rt);
                 rt.watchEndedByAnchor = Date.now();
                 const message = `${name}: ${text(lang, event === 'up' ? 'anchorWatchOff' : 'anchorWatchPaused')}`;
                 this.log.info(message);
-                if (rt.config.watchNotify !== false) {
-                    this.sendNotification(message, name);
-                }
+                this.announce(rt, message, false);
                 this.enqueue(rt, () => this.writeWatch(rt, true));
             } else {
                 this.log.warn(
                     `${name}: the chain counter fell from ${context.before ?? '?'} m to ${a.chain} m at once - the watch keeps running, switch it off by hand`,
+                );
+                this.announce(
+                    rt,
+                    `${name}: ${text(lang, 'chainJump', {
+                        before: context.before === null ? '?' : this.formatNumber(context.before, 0),
+                        after: this.formatNumber(a.chain ?? 0, 0),
+                    })}`,
+                    false,
                 );
             }
             return;
@@ -695,10 +718,7 @@ export class TripsAdapter extends Adapter {
         }
         rt.watchEndedByAnchor = 0;
         this.startWatch(rt, a.lat, a.lon);
-        const message = `${name}: ${text(lang, 'anchorWatchOn', { radius: watch.state.radius })}`;
-        if (rt.config.watchNotify !== false) {
-            this.sendNotification(message, name);
-        }
+        this.announce(rt, this.watchOnText(rt), false);
         this.enqueue(rt, () => this.writeWatch(rt, true));
         if (rt.detector.trip && !rt.detector.manual) {
             // at anchor the trip is over: not 30 minutes later, and also when the boat swings wider than the stop radius
@@ -727,6 +747,7 @@ export class TripsAdapter extends Adapter {
         if (radius !== null && radius !== watch.state.radius) {
             watch.setRadius(radius);
             this.log.info(`${rt.config.name}: watch radius ${radius} m ${this.anchorText(rt)}`);
+            this.noteRadius(rt);
             this.enqueue(rt, () => this.writeWatch(rt));
         }
     }
@@ -764,7 +785,9 @@ export class TripsAdapter extends Adapter {
         } else if (anchor) {
             radius = anchor.radius(false) ?? undefined;
         }
+        this.stopWatchTimers(rt);
         rt.watch.activate(lat, lon, Date.now(), radius);
+        rt.radiusNoted = rt.watch.state.radius;
         rt.watchTrack.start(rt.watch.state.since);
         const fix = rt.detector.lastFix;
         if (fix && Date.now() - fix.ts < 60_000) {
@@ -773,6 +796,148 @@ export class TripsAdapter extends Adapter {
         this.log.info(
             `${rt.config.name}: watch started, radius ${rt.watch.state.radius} m${radius !== undefined ? ` ${this.anchorText(rt)}` : ''}`,
         );
+    }
+
+    /** Ends the watch, and with it the spoken alarm and a pending report of the radius */
+    private endWatch(rt: ObjectRuntime): void {
+        rt.watch.deactivate();
+        this.stopWatchTimers(rt);
+    }
+
+    private stopWatchTimers(rt: ObjectRuntime): void {
+        this.stopAlarmSpeech(rt);
+        if (rt.radiusNoteTimer) {
+            this.clearTimeout(rt.radiusNoteTimer);
+            rt.radiusNoteTimer = undefined;
+        }
+    }
+
+    /** "VitaNova: anchor watch on, radius 40 m" */
+    private watchOnText(rt: ObjectRuntime): string {
+        const key = rt.settings.type === 'boat' ? 'anchorWatchOn' : 'positionWatchOn';
+        return `${rt.config.name}: ${text(this.systemLanguage, key, { radius: rt.watch.state.radius })}`;
+    }
+
+    /** "VitaNova: anchor watch off" */
+    private watchOffText(rt: ObjectRuntime): string {
+        const key = rt.settings.type === 'boat' ? 'anchorWatchEnded' : 'positionWatchEnded';
+        return `${rt.config.name}: ${text(this.systemLanguage, key)}`;
+    }
+
+    /** "VitaNova: anchor watch radius now 45 m (30 m chain, depth 6.2 m)" */
+    private radiusText(rt: ObjectRuntime): string {
+        const lang = this.systemLanguage;
+        const radius = rt.watch.state.radius;
+        const a = rt.anchor?.state;
+        let message: string;
+        if (a && a.chain !== null && a.chain >= 1) {
+            const depth = a.minDepth ?? a.depth;
+            const chain = this.formatNumber(a.chain, 0);
+            message =
+                depth === null
+                    ? text(lang, 'anchorRadius', { radius, chain })
+                    : text(lang, 'anchorRadiusDepth', { radius, chain, depth: this.formatNumber(depth, 1) });
+        } else {
+            message = text(lang, 'watchRadius', { radius });
+        }
+        return `${rt.config.name}: ${message}`;
+    }
+
+    /**
+     * The radius of a running watch changed: reported once it stays for a while, chain goes out meter by meter
+     *
+     * @param rt the object
+     */
+    private noteRadius(rt: ObjectRuntime): void {
+        if (rt.radiusNoteTimer) {
+            this.clearTimeout(rt.radiusNoteTimer);
+        }
+        rt.radiusNoteTimer = this.setTimeout(() => {
+            rt.radiusNoteTimer = undefined;
+            const watch = rt.watch.state;
+            if (!watch.active || watch.radius === rt.radiusNoted) {
+                return;
+            }
+            rt.radiusNoted = watch.radius;
+            this.announce(rt, this.radiusText(rt), false);
+        }, RADIUS_NOTE_MS);
+    }
+
+    /** "VitaNova: Anchor alarm! 63 m from the watch position (radius 50 m)" */
+    private alarmText(rt: ObjectRuntime): string {
+        const lang = this.systemLanguage;
+        const watch = rt.watch.state;
+        const title = text(lang, rt.settings.type === 'boat' ? 'anchorAlarm' : 'positionAlarm');
+        return `${rt.config.name}: ${title}! ${text(lang, 'alarmText', { distance: watch.distance ?? 0, radius: watch.radius })}`;
+    }
+
+    /**
+     * An alarm or a change of the watch: to the messenger (if `watchNotify`) and to the speech output (`watchSpeech`)
+     *
+     * @param rt the object
+     * @param message the text
+     * @param alarm an alarm, not a change: spoken also with `watchSpeech` = alarms, and louder
+     */
+    private announce(rt: ObjectRuntime, message: string, alarm: boolean): void {
+        if (rt.config.watchNotify !== false) {
+            this.sendNotification(message, rt.config.name);
+        }
+        this.speak(rt, message, alarm);
+    }
+
+    /**
+     * Writes the text to the states of the speech output
+     *
+     * @param rt the object
+     * @param message the text
+     * @param alarm with the volume of the alarms
+     */
+    private speak(rt: ObjectRuntime, message: string, alarm: boolean): void {
+        if (!shouldSpeak(rt.config.watchSpeech, alarm)) {
+            return;
+        }
+        const ids = speechTargets(this.config.speechIds);
+        if (!ids.length) {
+            return;
+        }
+        const volume = alarm ? configNumber(this.config.speechAlarmVolume, NaN) : NaN;
+        const value = speechValue(message, volume);
+        for (const id of ids) {
+            this.setForeignStateAsync(id, value, false).catch(e =>
+                this.log.warn(`${rt.config.name}: cannot speak with ${id}: ${(e as Error).message}`),
+            );
+        }
+    }
+
+    /** Speaks the alarm again and again, with the current distance, until it is acknowledged or the watch ends */
+    private repeatAlarmSpeech(rt: ObjectRuntime): void {
+        this.stopAlarmSpeech(rt);
+        const seconds = configNumber(this.config.speechRepeatSeconds, SPEECH_REPEAT_DEFAULT);
+        if (
+            !(seconds > 0) ||
+            !shouldSpeak(rt.config.watchSpeech, true) ||
+            !speechTargets(this.config.speechIds).length
+        ) {
+            return;
+        }
+        rt.alarmSpeechTimer = this.setInterval(
+            () => {
+                const watch = rt.watch.state;
+                if (!watch.active || !watch.alarm) {
+                    this.stopAlarmSpeech(rt);
+                    return;
+                }
+                this.speak(rt, this.alarmText(rt), true);
+            },
+            Math.max(SPEECH_REPEAT_MIN, seconds) * 1000,
+        );
+    }
+
+    private stopAlarmSpeech(rt: ObjectRuntime): void {
+        if (rt.alarmSpeechTimer) {
+            this.clearInterval(rt.alarmSpeechTimer);
+            rt.alarmSpeechTimer = undefined;
+        }
     }
 
     private onFix(rt: ObjectRuntime, fix: Fix, source: SourceAssembler): void {
@@ -816,7 +981,8 @@ export class TripsAdapter extends Adapter {
         if (on && rt.settings.type === 'car' && rt.watch.state.active) {
             // the owner drives away; a car moved without the ignition still gives the alarm
             this.log.info(`${rt.config.name}: watch ended by the ignition`);
-            rt.watch.deactivate();
+            this.endWatch(rt);
+            this.announce(rt, `${rt.config.name}: ${text(this.systemLanguage, 'watchEndedIgnition')}`, false);
         }
         this.enqueue(rt, () => this.writeLive(rt));
     }
@@ -835,22 +1001,22 @@ export class TripsAdapter extends Adapter {
     }
 
     private onWatchEvent(rt: ObjectRuntime, event: WatchEvent): void {
-        const watch = rt.watch.state;
         const lang = this.systemLanguage;
         let message: string;
         if (event === 'alarm') {
-            const title = text(lang, rt.settings.type === 'boat' ? 'anchorAlarm' : 'positionAlarm');
-            message = `${rt.config.name}: ${title}! ${text(lang, 'alarmText', { distance: watch.distance ?? 0, radius: watch.radius })}`;
+            message = this.alarmText(rt);
             this.log.warn(message);
+            this.announce(rt, message, true);
+            this.repeatAlarmSpeech(rt);
         } else if (event === 'signalLost') {
             message = `${rt.config.name}: ${text(lang, 'signalLost', { minutes: Math.round(rt.settings.watch.signalLostSeconds / 60) })}`;
             this.log.warn(message);
+            // spoken once: it cannot be acknowledged, it ends only when positions come again
+            this.announce(rt, message, true);
         } else {
             message = `${rt.config.name}: ${text(lang, 'signalBack')}`;
             this.log.info(message);
-        }
-        if (rt.config.watchNotify !== false) {
-            this.sendNotification(message, rt.config.name);
+            this.announce(rt, message, false);
         }
         this.enqueue(rt, () => this.writeWatch(rt));
     }
@@ -981,9 +1147,11 @@ export class TripsAdapter extends Adapter {
                         break;
                     }
                     this.startWatch(rt, lat, lon);
+                    this.announce(rt, this.watchOnText(rt), false);
                 } else if (watch.state.active) {
-                    watch.deactivate();
+                    this.endWatch(rt);
                     this.log.info(`${rt.config.name}: watch ended`);
+                    this.announce(rt, this.watchOffText(rt), false);
                 }
                 break;
             case 'latitude':
@@ -1009,11 +1177,24 @@ export class TripsAdapter extends Adapter {
             case 'radius':
                 if (number > 0) {
                     watch.setRadius(number);
+                    if (watch.state.active) {
+                        this.noteRadius(rt);
+                    }
                 }
                 break;
             case 'alarm':
                 if (!isOn) {
+                    const wasAlarm = watch.state.alarm;
                     watch.acknowledge();
+                    this.stopAlarmSpeech(rt);
+                    if (wasAlarm && watch.state.active) {
+                        this.log.info(`${rt.config.name}: alarm acknowledged`);
+                        this.announce(
+                            rt,
+                            `${rt.config.name}: ${text(this.systemLanguage, 'alarmAcknowledged')}`,
+                            false,
+                        );
+                    }
                 }
                 break;
             default:
@@ -1970,6 +2151,7 @@ export class TripsAdapter extends Adapter {
         const end = trip.points[trip.points.length - 1] ?? rt.detector.lastFix;
         if (end) {
             this.startWatch(rt, end.lat, end.lon);
+            this.announce(rt, this.watchOnText(rt), false);
             this.enqueue(rt, () => this.writeWatch(rt, true));
         }
     }
@@ -2421,6 +2603,7 @@ export class TripsAdapter extends Adapter {
             const runtimes = Object.values(this.runtimes);
             for (const rt of runtimes) {
                 rt.sources.forEach(source => source.destroy());
+                this.stopWatchTimers(rt);
             }
             // keep the running trips, but do not block the shutdown for long
             await Promise.race([

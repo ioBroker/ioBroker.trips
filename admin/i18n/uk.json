@@ -113,7 +113,6 @@
     "Reverse geocoding (OpenStreetMap Nominatim)": "Зворотне геокодування (OpenStreetMap Nominatim)",
     "Router": "Маршрутизатор",
     "Send a summary after each trip": "Надсилайте підсумок після кожної поїздки",
-    "Send the alarms to the messenger": "Надсилати тривоги в месенджер",
     "Sends the summary of each trip": "Надсилає підсумок кожної поїздки",
     "Smaller movements are GPS jitter. Default: car 15, boat 10, person 20": "Менші переміщення вважаються тремтінням GPS. За замовчуванням: автомобіль 15, човен 10, людина 20",
     "Source type": "Тип джерела",
@@ -153,5 +152,19 @@
     "e.g. nmea.0.engineParametersDynamic.fuelRate, the SoC of the car or a meter of the fuel used": "напр. nmea.0.engineParametersDynamic.fuelRate, заряд автомобіля або лічильник витраченого пального",
     "ioBroker.nmea": "ioBroker.nmea",
     "ioBroker.serial-gps": "ioBroker.serial-gps",
-    "kWh": "кВт/год"
+    "kWh": "кВт/год",
+    "Send the alarms and the changes of the watch to the messenger": "Надсилати тривоги та зміни вахти в месенджер",
+    "On and off, new radius, alarm, acknowledged, no positions": "Увімк. і вимк., новий радіус, тривога, підтвердження, немає позицій",
+    "Speech output of the watch": "Голосовий вивід вахти",
+    "Needs a state for the speech output in the tab Notifications and storage": "Потрібен стан для голосового виводу на вкладці «Сповіщення та зберігання»",
+    "Off": "Вимк.",
+    "Alarms only": "Лише тривоги",
+    "Alarms and changes": "Тривоги та зміни",
+    "State for the speech output": "Стан для голосового виводу",
+    "The texts of the watch are written there, e.g. sayit.0.tts.text or alexa2.0.Echo-Devices.<serial>.Commands.speak. Several separated by commas": "Тексти вахти записуються туди, напр. sayit.0.tts.text або alexa2.0.Echo-Devices.<серійний номер>.Commands.speak. Кілька через кому",
+    "Volume of the alarms": "Гучність тривог",
+    "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100, записується як гучність;текст (sayit, alexa2). Порожньо: гучність пристрою",
+    "Repeat the alarm every": "Повторювати тривогу кожні",
+    "Until it is acknowledged (watch.alarm = false) or the watch ends. 0 = once": "Доки тривогу не підтверджено (watch.alarm = false) або вахта не закінчилась. 0 = один раз",
+    "s": "с"
 }

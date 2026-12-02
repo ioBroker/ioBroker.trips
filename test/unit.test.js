@@ -1063,6 +1063,68 @@ describe('logbook', () => {
         assert.strictEqual(text('xx', 'anchorAlarm'), 'Anchor alarm');
         assert.strictEqual(text('en', 'unknownKey'), 'unknownKey');
     });
+
+    it('every text of the watch in every language, with its placeholders', () => {
+        const keys = {
+            anchorWatchOn: ['radius'],
+            positionWatchOn: ['radius'],
+            anchorWatchEnded: [],
+            positionWatchEnded: [],
+            watchEndedIgnition: [],
+            watchRadius: ['radius'],
+            anchorRadius: ['radius', 'chain'],
+            anchorRadiusDepth: ['radius', 'chain', 'depth'],
+            alarmAcknowledged: [],
+            chainJump: ['before', 'after'],
+        };
+        for (const lang of ['en', 'de', 'ru', 'pt', 'nl', 'fr', 'it', 'es', 'pl', 'uk', 'zh-cn']) {
+            for (const [key, names] of Object.entries(keys)) {
+                const values = Object.fromEntries(names.map(name => [name, `<${name}>`]));
+                const result = text(lang, key, values);
+                assert.notStrictEqual(result, key, `${lang}.${key} missing`);
+                assert.ok(!/\{\w+}/.test(result), `${lang}.${key}: ${result}`);
+                for (const name of names) {
+                    assert.ok(result.includes(`<${name}>`), `${lang}.${key} without {${name}}`);
+                }
+                if (lang !== 'en') {
+                    assert.notStrictEqual(result, text('en', key, values), `${lang}.${key} not translated`);
+                }
+            }
+        }
+    });
+});
+
+describe('speech output', () => {
+    const { shouldSpeak, speechMode, speechTargets, speechValue } = require('../build/lib/speech');
+
+    it('the states to write to', () => {
+        assert.deepStrictEqual(speechTargets(''), []);
+        assert.deepStrictEqual(speechTargets(undefined), []);
+        assert.deepStrictEqual(speechTargets(' sayit.0.tts.text '), ['sayit.0.tts.text']);
+        assert.deepStrictEqual(
+            speechTargets('sayit.0.tts.text, alexa2.0.Echo-Devices.G0.Commands.speak;sayit.0.tts.text'),
+            ['sayit.0.tts.text', 'alexa2.0.Echo-Devices.G0.Commands.speak'],
+        );
+    });
+
+    it('what is spoken: the alarms also without a setting', () => {
+        assert.strictEqual(speechMode(undefined), 'alarms', 'configured before there was a setting');
+        assert.strictEqual(speechMode('nonsense'), 'alarms');
+        assert.strictEqual(shouldSpeak(undefined, true), true);
+        assert.strictEqual(shouldSpeak(undefined, false), false);
+        assert.strictEqual(shouldSpeak('alarms', false), false);
+        assert.strictEqual(shouldSpeak('all', false), true);
+        assert.strictEqual(shouldSpeak('all', true), true);
+        assert.strictEqual(shouldSpeak('none', true), false);
+    });
+
+    it('the volume in front of the text', () => {
+        assert.strictEqual(speechValue('Anchor alarm!', null), 'Anchor alarm!');
+        assert.strictEqual(speechValue('Anchor alarm!', NaN), 'Anchor alarm!', 'empty setting');
+        assert.strictEqual(speechValue('Anchor alarm!', 0), 'Anchor alarm!');
+        assert.strictEqual(speechValue('Anchor alarm!', 85.4), '85;Anchor alarm!');
+        assert.strictEqual(speechValue('Anchor alarm!', 150), '100;Anchor alarm!');
+    });
 });
 
 describe('place names', () => {

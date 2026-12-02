@@ -260,6 +260,9 @@
     "notificationInstance": "",
     "notificationUser": "",
     "notificationMinDistance": 0,
+    "speechIds": "",
+    "speechAlarmVolume": "",
+    "speechRepeatSeconds": 60,
     "retentionDays": 0,
     "liveInterval": 5
   },

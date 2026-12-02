@@ -113,7 +113,6 @@
     "Reverse geocoding (OpenStreetMap Nominatim)": "反向地理编码 (OpenStreetMap Nominatim)",
     "Router": "路由器",
     "Send a summary after each trip": "每次旅行后发送总结",
-    "Send the alarms to the messenger": "将警报发送到消息服务",
     "Sends the summary of each trip": "发送每次旅行的摘要",
     "Smaller movements are GPS jitter. Default: car 15, boat 10, person 20": "较小的移动是 GPS 抖动。默认：车15、船10、人20",
     "Source type": "来源类型",
@@ -153,5 +152,19 @@
     "e.g. nmea.0.engineParametersDynamic.fuelRate, the SoC of the car or a meter of the fuel used": "例如 nmea.0.engineParametersDynamic.fuelRate、汽车电量或已用燃油计数器",
     "ioBroker.nmea": "ioBroker.nmea",
     "ioBroker.serial-gps": "ioBroker.serial-gps",
-    "kWh": "千瓦时"
+    "kWh": "千瓦时",
+    "Send the alarms and the changes of the watch to the messenger": "将值守的警报和变化发送到消息服务",
+    "On and off, new radius, alarm, acknowledged, no positions": "开启和关闭、新半径、警报、确认、无位置",
+    "Speech output of the watch": "值守语音输出",
+    "Needs a state for the speech output in the tab Notifications and storage": "需要在“通知和存储”选项卡中设置语音输出状态",
+    "Off": "关闭",
+    "Alarms only": "仅警报",
+    "Alarms and changes": "警报和变化",
+    "State for the speech output": "语音输出状态",
+    "The texts of the watch are written there, e.g. sayit.0.tts.text or alexa2.0.Echo-Devices.<serial>.Commands.speak. Several separated by commas": "值守的文本写入此处，例如 sayit.0.tts.text 或 alexa2.0.Echo-Devices.<序列号>.Commands.speak。多个用逗号分隔",
+    "Volume of the alarms": "警报音量",
+    "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100，写为 音量;文本（sayit、alexa2）。留空：设备音量",
+    "Repeat the alarm every": "警报重复间隔",
+    "Until it is acknowledged (watch.alarm = false) or the watch ends. 0 = once": "直到确认（watch.alarm = false）或值守结束。0 = 一次",
+    "s": "秒"
 }

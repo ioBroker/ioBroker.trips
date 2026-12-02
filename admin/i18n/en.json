@@ -113,7 +113,6 @@
     "Reverse geocoding (OpenStreetMap Nominatim)": "Reverse geocoding (OpenStreetMap Nominatim)",
     "Router": "Router",
     "Send a summary after each trip": "Send a summary after each trip",
-    "Send the alarms to the messenger": "Send the alarms to the messenger",
     "Sends the summary of each trip": "Sends the summary of each trip",
     "Smaller movements are GPS jitter. Default: car 15, boat 10, person 20": "Smaller movements are GPS jitter. Default: car 15, boat 10, person 20",
     "Source type": "Source type",
@@ -153,5 +152,19 @@
     "e.g. nmea.0.engineParametersDynamic.fuelRate, the SoC of the car or a meter of the fuel used": "e.g. nmea.0.engineParametersDynamic.fuelRate, the SoC of the car or a meter of the fuel used",
     "ioBroker.nmea": "ioBroker.nmea",
     "ioBroker.serial-gps": "ioBroker.serial-gps",
-    "kWh": "kWh"
+    "kWh": "kWh",
+    "Send the alarms and the changes of the watch to the messenger": "Send the alarms and the changes of the watch to the messenger",
+    "On and off, new radius, alarm, acknowledged, no positions": "On and off, new radius, alarm, acknowledged, no positions",
+    "Speech output of the watch": "Speech output of the watch",
+    "Needs a state for the speech output in the tab Notifications and storage": "Needs a state for the speech output in the tab Notifications and storage",
+    "Off": "Off",
+    "Alarms only": "Alarms only",
+    "Alarms and changes": "Alarms and changes",
+    "State for the speech output": "State for the speech output",
+    "The texts of the watch are written there, e.g. sayit.0.tts.text or alexa2.0.Echo-Devices.<serial>.Commands.speak. Several separated by commas": "The texts of the watch are written there, e.g. sayit.0.tts.text or alexa2.0.Echo-Devices.<serial>.Commands.speak. Several separated by commas",
+    "Volume of the alarms": "Volume of the alarms",
+    "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device",
+    "Repeat the alarm every": "Repeat the alarm every",
+    "Until it is acknowledged (watch.alarm = false) or the watch ends. 0 = once": "Until it is acknowledged (watch.alarm = false) or the watch ends. 0 = once",
+    "s": "s"
 }
