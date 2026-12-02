@@ -1,6 +1,6 @@
 {
   "name": "iobroker.trips",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Detects trips of cars, boats and persons from GPS sources and calculates statistics, consumption and exports",
   "author": {
     "name": "bluefox",
