@@ -335,6 +335,10 @@ understand; the end of the alarm is spoken with the volume of the device.
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (@GermanBluefox) the timers of the adapter are stopped with it; the integration test runs with @iobroker/testing
+* (@GermanBluefox) published to npm by GitHub Actions (trusted publishing)
+
 ### 0.0.5 (2026-12-02)
 * (@GermanBluefox) first version on npm; the integration tests run again (js-controller 8)
 
