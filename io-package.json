@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "trips",
-    "version": "0.0.6",
+    "version": "0.0.7",
     "news": {
+      "0.0.7": {
+        "en": "the alarm of the watch is acknowledged with the button `watch.acknowledge`; `watch.alarm` is read-only\nfixed the object structure: channel `anchor` for boats, role `value.speed` for the max. speeds, role `level` for the writable `watch.latitude`/`.longitude`",
+        "de": "Der Wecker der Uhr wird mit der Taste `watch.acknowledge` bestätigt; `watch.alarm` ist schreibgeschützt\nObjektstruktur korrigiert: Kanal `Anker` für Boote, Rolle `value.speed` für max. Geschwindigkeiten, Rolle `Level` für das beschreibbare `watch.latitude`/`.longitudinal",
+        "ru": "сигнал тревоги часов подтверждается кнопкой `watch.acknowledge`; `watch.alarm` доступен только для чтения\nисправлена структура объекта: канал «якорь» для лодок, роль `value.speed` для максимальных скоростей, роль `level` для записываемого `watch.latitude`/`.longutede`",
+        "pt": "o alarme do relógio é detectado com o botão `watch.acknowledge`; `watch.alarm` é só de leitura\nfixou a estrutura do objeto: canal `anchor` para barcos, role `value.speed` para velocidades máximas, role `level` para `watch.latitude`/`.longitude`",
+        "nl": "het alarm van het horloge wordt bevestigd met de knop `watch.acknowledge`; `watch.alarm` kan alleen worden gelezen\nDe objectstructuur is hersteld: kanaal `anchor` voor boten, rol `value.speed` voor de maximale snelheden, rol `level` voor het beschrijfbare `watch.latitude`/`.longitude`",
+        "fr": "l'alarme de la montre est confirmée par le bouton « watch.acknowledge » ; « watch.alarm » est en lecture seule\na corrigé la structure de l'objet : canal « ancre » pour les bateaux, rôle « value.speed » pour la vitesse maximale, rôle « level » pour l'écriture « watch.latitude`/`.longitude`",
+        "it": "la sveglia dell'orologio si attiva con il tasto «watch.acknowledge»; «watch.alarm` è di sola lettura\ncorretto la struttura dell'oggetto: canale «anchor» per barche, ruolo «value.speed» per velocità max., ruolo «level» per watch.latitude`/`.longitude`",
+        "es": "la alarma del reloj se confirma con el botón «watch.acknowledged»; `watch.alarm» es de solo lectura\narregló la estructura del objeto: canal «ancla» para barcos, rol «valor.speed» para las velocidades máximas, rol «nivel» para escribir `watch.latitude`/`.longitud`",
+        "pl": "alarm zegarka jest potwierdzany przyciskiem „watch.”; „watch.alarm” jest tylko do odczytu\nnaprawiono strukturę obiektu: kanał `kotwiczenie` dla łodzi, rola `wartość.prędkość` dla maksymalnych prędkości, rola `level` dla zapisanego `watch.latitude`/`.longitude`",
+        "uk": "сигнал тривоги годинника підтверджується кнопкою `watch.`; `watch.alarm` призначений лише для читання\nвиправлено структуру об'єкта: канал `якор` для човнів, роль `значення.швидкості` для максимальних швидкостей, роль `рівня` для запису `watch.latitude`/`.longitude`",
+        "zh-cn": "使用 “watch.acknitge” 按钮确认手表的警报；“watch.alarm” 是只读的\n修复了对象结构：船只的通道 “锚”，角色 “value.speed” 表示最大速度，角色 “等级” 用于可写的 “watch.latitude”/“.longitude”"
+      },
       "0.0.6": {
         "en": "the timers of the adapter are stopped with it; the integration test runs with @iobroker/testing\npublished to npm by GitHub Actions (trusted publishing)",
         "de": "Die Timer des Adapters enden damit; der Integrationstest läuft mit @iobroker /testing\nveröffentlicht auf npm von GitHub Actions (Trusted Publishing)",

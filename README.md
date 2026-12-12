@@ -335,7 +335,7 @@ understand; the end of the alarm is spoken with the volume of the device.
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 0.0.7 (2026-12-12)
 * (@GermanBluefox) the alarm of the watch is acknowledged with the button `watch.acknowledge`; `watch.alarm` is read-only
 * (@GermanBluefox) fixed the object structure: channel `anchor` for boats, role `value.speed` for the max. speeds, role `level` for the writable `watch.latitude`/`.longitude`
 
