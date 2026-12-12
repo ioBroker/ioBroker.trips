@@ -1200,7 +1200,7 @@
                     "type": "number",
                     "label": "Repeat the alarm every",
                     "unit": "s",
-                    "help": "Until it is acknowledged (watch.alarm = false) or the watch ends. 0 = once",
+                    "help": "Until it is acknowledged (watch.acknowledge) or the watch ends. 0 = once",
                     "min": 0,
                     "hidden": "!data.speechIds",
                     "xs": 12,

@@ -165,6 +165,6 @@
     "Volume of the alarms": "Volume van de alarmen",
     "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100, geschreven als volume;tekst (sayit, alexa2). Leeg: het volume van het apparaat",
     "Repeat the alarm every": "Alarm herhalen elke",
-    "Until it is acknowledged (watch.alarm = false) or the watch ends. 0 = once": "Tot het bevestigd is (watch.alarm = false) of de wacht eindigt. 0 = eenmaal",
+    "Until it is acknowledged (watch.acknowledge) or the watch ends. 0 = once": "Tot het bevestigd is (watch.acknowledge) of de wacht eindigt. 0 = eenmaal",
     "s": "s"
 }

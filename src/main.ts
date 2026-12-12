@@ -1197,8 +1197,10 @@ export class TripsAdapter extends Adapter {
                     }
                 }
                 break;
+            // the button, or `watch.alarm` = false as in older versions
+            case 'acknowledge':
             case 'alarm':
-                if (!isOn) {
+                if (name === 'acknowledge' ? isOn : !isOn) {
                     const wasAlarm = watch.state.alarm;
                     watch.acknowledge();
                     this.stopAlarmSpeech(rt);
@@ -1210,6 +1212,11 @@ export class TripsAdapter extends Adapter {
                             false,
                         );
                     }
+                }
+                if (name === 'acknowledge') {
+                    this.enqueue(rt, async () => {
+                        await this.setStateAsync(`${rt.id}.watch.acknowledge`, false, true);
+                    });
                 }
                 break;
             default:
@@ -1241,6 +1248,9 @@ export class TripsAdapter extends Adapter {
             control: 'Control',
             watch: boat ? 'Anchor watch' : 'Position watch',
         };
+        if (boat) {
+            channels.anchor = 'Anchor';
+        }
         if (rt.config.logbook) {
             channels.logbook = 'Logbook';
         }
@@ -1261,7 +1271,7 @@ export class TripsAdapter extends Adapter {
             'live.distance': { name: 'Distance', type: 'number', role: 'value.distance', unit },
             'live.duration': { name: 'Duration', type: 'number', role: 'value.interval', unit: 's' },
             'live.speed': { name: 'Speed', type: 'number', role: 'value.speed', unit: speedUnit },
-            'live.maxSpeed': { name: 'Max. speed', type: 'number', role: 'value.speed.max', unit: speedUnit },
+            'live.maxSpeed': { name: 'Max. speed', type: 'number', role: 'value.speed', unit: speedUnit },
             'live.avgSpeed': { name: 'Average speed', type: 'number', role: 'value.speed', unit: speedUnit },
             'live.latitude': { name: 'Latitude', type: 'number', role: 'value.gps.latitude', unit: '°' },
             'live.longitude': { name: 'Longitude', type: 'number', role: 'value.gps.longitude', unit: '°' },
@@ -1279,7 +1289,7 @@ export class TripsAdapter extends Adapter {
             'lastTrip.duration': { name: 'Duration', type: 'number', role: 'value.interval', unit: 's' },
             'lastTrip.movingTime': { name: 'Moving time', type: 'number', role: 'value.interval', unit: 's' },
             'lastTrip.avgSpeed': { name: 'Average speed', type: 'number', role: 'value.speed', unit: speedUnit },
-            'lastTrip.maxSpeed': { name: 'Max. speed', type: 'number', role: 'value.speed.max', unit: speedUnit },
+            'lastTrip.maxSpeed': { name: 'Max. speed', type: 'number', role: 'value.speed', unit: speedUnit },
             'lastTrip.stops': { name: 'Stops', type: 'number', role: 'value' },
             'lastTrip.elevationGain': { name: 'Elevation gain', type: 'number', role: 'value', unit: 'm' },
             'lastTrip.summary': { name: 'Summary', type: 'string', role: 'text' },
@@ -1288,18 +1298,23 @@ export class TripsAdapter extends Adapter {
             'control.manualTrip': { name: 'Manual trip', type: 'boolean', role: 'switch', write: true },
             'control.endTrip': { name: 'End the trip now', type: 'boolean', role: 'button', write: true, read: false },
             'watch.active': { name: 'Watch is active', type: 'boolean', role: 'switch', write: true, def: false },
+            // set by the adapter and by hand (e.g. the real position of the anchor): a level, not a GPS reading
             'watch.latitude': {
                 name: 'Latitude of the watched position',
                 type: 'number',
-                role: 'value.gps.latitude',
+                role: 'level',
                 unit: '°',
+                min: -90,
+                max: 90,
                 write: true,
             },
             'watch.longitude': {
                 name: 'Longitude of the watched position',
                 type: 'number',
-                role: 'value.gps.longitude',
+                role: 'level',
                 unit: '°',
+                min: -180,
+                max: 180,
                 write: true,
             },
             'watch.radius': { name: 'Alarm radius', type: 'number', role: 'level', unit: 'm', write: true, min: 5 },
@@ -1315,12 +1330,13 @@ export class TripsAdapter extends Adapter {
                 role: 'value.distance',
                 unit: 'm',
             },
-            'watch.alarm': {
-                name: 'Alarm (write false to acknowledge)',
+            'watch.alarm': { name: 'Alarm', type: 'boolean', role: 'indicator.alarm', def: false },
+            'watch.acknowledge': {
+                name: 'Acknowledge the alarm',
                 type: 'boolean',
-                role: 'indicator.alarm',
+                role: 'button',
                 write: true,
-                def: false,
+                read: false,
             },
             'watch.signalLost': { name: 'No positions any more', type: 'boolean', role: 'indicator.alarm', def: false },
             'watch.since': { name: 'Watching since', type: 'number', role: 'date' },
@@ -1420,7 +1436,7 @@ export class TripsAdapter extends Adapter {
             states[`${prefix}.maxSpeed`] = {
                 name: 'Max. speed',
                 type: 'number',
-                role: 'value.speed.max',
+                role: 'value.speed',
                 unit: speedUnit,
             };
             if (boat) {

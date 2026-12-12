@@ -130,7 +130,7 @@ Trips without a known engine state are not part of the share.
 
 `watch.active = true` takes the last position as the center of a circle with the radius `watch.radius`
 (default: boat 50 m, car 100 m). The alarm `watch.alarm` comes when three positions in a row are outside of the
-circle, so one GPS outlier gives no alarm. Writing `false` to `watch.alarm` acknowledges it; if the object stays
+circle, so one GPS outlier gives no alarm. The button `watch.acknowledge` acknowledges it; if the object stays
 outside, the alarm comes again. The alarm is also over by itself when the positions stay inside the circle again for
 a minute - a boat swinging around the edge of the circle does not switch it on and off; leaving the circle again
 gives a new alarm. `watch.signalLost` is set when no position came for the configured minutes (default: boat 5,
@@ -318,7 +318,7 @@ e.g. `sayit.0.tts.text` or `alexa2.0.Echo-Devices.<serial>.Commands.speak` (seve
 - `Off`
 
 The alarm is spoken again every `Repeat the alarm every` seconds (default 60, 0 = once) with the current distance,
-as long as it is on: until it is acknowledged (`watch.alarm` = false, e.g. with the button of the anchor widget), the
+as long as it is on: until it is acknowledged (`watch.acknowledge`, e.g. with the button of the anchor widget), the
 watch ends or the boat is back inside the circle for a minute - also after a restart of the adapter. With
 `Volume of the alarms` the alarm and the lost positions are written as `volume;text`, which sayit and alexa2
 understand; the end of the alarm is spoken with the volume of the device.
@@ -335,6 +335,10 @@ understand; the end of the alarm is spoken with the volume of the device.
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (@GermanBluefox) the alarm of the watch is acknowledged with the button `watch.acknowledge`; `watch.alarm` is read-only
+* (@GermanBluefox) fixed the object structure: channel `anchor` for boats, role `value.speed` for the max. speeds, role `level` for the writable `watch.latitude`/`.longitude`
+
 ### 0.0.6 (2026-12-02)
 * (@GermanBluefox) the timers of the adapter are stopped with it; the integration test runs with @iobroker/testing
 * (@GermanBluefox) published to npm by GitHub Actions (trusted publishing)

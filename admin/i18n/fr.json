@@ -165,6 +165,6 @@
     "Volume of the alarms": "Volume des alarmes",
     "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100, écrit sous la forme volume;texte (sayit, alexa2). Vide : le volume de l'appareil",
     "Repeat the alarm every": "Répéter l'alarme toutes les",
-    "Until it is acknowledged (watch.alarm = false) or the watch ends. 0 = once": "Jusqu'à l'acquittement (watch.alarm = false) ou la fin de la veille. 0 = une fois",
+    "Until it is acknowledged (watch.acknowledge) or the watch ends. 0 = once": "Jusqu'à l'acquittement (watch.acknowledge) ou la fin de la veille. 0 = une fois",
     "s": "s"
 }

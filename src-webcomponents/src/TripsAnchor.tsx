@@ -7,7 +7,7 @@
  * continued with the live position - and above the map the distance, the radius, the swing circle, the chain, the
  * depth, the heading and the bearing from the anchor to the boat.
  *
- * The buttons switch the watch on and off (`watch.active`) and acknowledge the alarm (`watch.alarm` = false).
+ * The buttons switch the watch on and off (`watch.active`) and acknowledge the alarm (`watch.acknowledge`).
  * Without a measured heading the boat points to the anchor: a boat at anchor lies head to its chain.
  */
 import type { JSX } from 'react';
@@ -391,7 +391,7 @@ class TripsAnchorElement extends TripsElement<AnchorSettings> {
                                     type="button"
                                     className="anchor-button alarm"
                                     disabled={busy}
-                                    onClick={() => this.#write(`${base}.watch.alarm`, false)}
+                                    onClick={() => this.#write(`${base}.watch.acknowledge`, true)}
                                 >
                                     {word('acknowledge')}
                                 </button>
