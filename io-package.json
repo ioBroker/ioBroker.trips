@@ -110,6 +110,9 @@
     "connectionType": "local",
     "dataSource": "push",
     "messagebox": true,
+    "supportedMessages": {
+      "stateUsages": true
+    },
     "nogit": true,
     "adminUI": {
       "config": "json",

@@ -27,6 +27,8 @@ import { toGeoJson, toGpx } from './lib/export';
 import { ConsumptionMeter, type MeterMode, type MeterState } from './lib/meter';
 import { PositionWatch, type WatchEvent, type WatchState } from './lib/watch';
 import { AnchorTracker, type AnchorEvent, type AnchorState } from './lib/anchor';
+import { resolveAnchorStates } from './lib/anchorStates';
+import { StateUsages } from './lib/stateUsages';
 import { WatchTrackRecorder, type WatchTrack } from './lib/watchTrack';
 import { adapterTimers, type Timers } from './lib/timers';
 import {
@@ -152,6 +154,8 @@ export class TripsAdapter extends Adapter {
         { rt: ObjectRuntime; role: 'chain' | 'depth' | 'heading' | 'headingOnline' }[]
     > = {};
     private places: Place[] = [];
+    /** The foreign states the settings name, for `getStateUsages`; analyzed once */
+    private stateUsages: StateUsages | null = null;
     private home: Place | null = null;
     private store!: TripStore;
     private geocoder: Geocoder | null = null;
@@ -478,34 +482,11 @@ export class TripsAdapter extends Adapter {
                 continue;
             }
             const nmea = rt.sources.find(s => s.source.type === 'nmea')?.source.label || '';
-            let chainId = (rt.config.anchorChainId || '').trim();
-            let depthId = (rt.config.anchorDepthId || '').trim();
-            let headingId = (rt.config.anchorHeadingId || '').trim();
-            if (!chainId && nmea) {
-                const instance = await this.getForeignObjectAsync(`system.adapter.${nmea}`);
-                const id: unknown = instance?.native?.chainLength;
-                chainId = typeof id === 'string' ? id.trim() : '';
-            }
-            if (!chainId) {
+            const ids = await resolveAnchorStates(rt.config, nmea, id => this.getForeignObjectAsync(id));
+            if (!ids) {
                 continue;
             }
-            if (!depthId && nmea) {
-                for (const id of [`${nmea}.waterDepth.waterDepthTrue`, `${nmea}.waterDepth.depth`]) {
-                    if (await this.getForeignObjectAsync(id)) {
-                        depthId = id;
-                        break;
-                    }
-                }
-            }
-            if (!headingId && nmea) {
-                // true heading (with the magnetic variation) before the raw one
-                for (const id of [`${nmea}.vesselHeading.headingTrue`, `${nmea}.vesselHeading.heading`]) {
-                    if (await this.getForeignObjectAsync(id)) {
-                        headingId = id;
-                        break;
-                    }
-                }
-            }
+            const { chainId, depthId, headingId, onlineId } = ids;
             rt.anchorChainId = chainId;
             rt.anchorDepthId = depthId;
             rt.anchorHeadingId = headingId;
@@ -519,10 +500,7 @@ export class TripsAdapter extends Adapter {
             }
             if (headingId) {
                 (this.anchorsByState[headingId] ||= []).push({ rt, role: 'heading' });
-                // `nmea.0.vesselHeading.headingTrue` → `nmea.0.info.connection`: off, its last heading stays
-                const instance = headingId.match(/^([^.]+\.\d+)\./)?.[1];
-                const onlineId = instance ? `${instance}.info.connection` : '';
-                if (onlineId && (await this.getForeignObjectAsync(onlineId))) {
+                if (onlineId) {
                     rt.anchorHeadingOnlineId = onlineId;
                     (this.anchorsByState[onlineId] ||= []).push({ rt, role: 'headingOnline' });
                 }
@@ -2461,6 +2439,16 @@ export class TripsAdapter extends Adapter {
 
     private async handleMessage(command: string, msg: Record<string, any>, from: string): Promise<unknown> {
         switch (command) {
+            case 'getStateUsages':
+                // admin asks which states the instance uses (common.supportedMessages.stateUsages): without ids for
+                // all of them whenever its object browser opens, so the settings are analyzed once
+                this.stateUsages ||= new StateUsages(this.config, this.namespace, {
+                    exists: async id => !!(await this.getForeignObjectAsync(id)),
+                    getObject: id => this.getForeignObjectAsync(id),
+                    objectId: name => this.objectId(name),
+                });
+                return this.stateUsages.answer(msg);
+
             case 'getObjectNames': {
                 // the settings list all objects, the widgets (`enabled: true`) only the running ones;
                 // `empty: true` offers "none" too (widgets: all objects or a choice in the widget)

@@ -82,6 +82,35 @@ tests.integration(path.join(__dirname, '..'), {
                 await waitFor(async () => (await getState('trips.0.Car.live.active'))?.val === false);
             }).timeout(30000);
 
+            it('names the states of its settings (getStateUsages)', async () => {
+                const ask = message =>
+                    new Promise(resolve => harness.sendTo('trips.0', 'getStateUsages', message, resolve));
+                const answer = await ask({ lang: 'de' });
+                assert.strictEqual(answer.version, 1);
+                assert.strictEqual(answer.error, undefined);
+                assert.deepStrictEqual(
+                    answer.usages.map(usage => [usage.id, usage.access, usage.where]),
+                    [
+                        [
+                            '0_userdata.0.car.position',
+                            ['read', 'trigger'],
+                            ['Car', 'Quelle 1 (0_userdata.0.car.position)', 'Position'],
+                        ],
+                        [
+                            '0_userdata.0.car.speed',
+                            ['read', 'trigger'],
+                            ['Car', 'Quelle 1 (0_userdata.0.car.position)', 'Geschwindigkeit'],
+                        ],
+                    ],
+                );
+                assert.strictEqual(answer.usages[0].link, '#tab-instances/config/system.adapter.trips.0');
+                const only = await ask({ ids: ['0_userdata.0.car.speed'] });
+                assert.deepStrictEqual(
+                    only.usages.map(usage => usage.where[2]),
+                    ['Speed'],
+                );
+            }).timeout(10000);
+
             it('records a trip of 10 km and its consumption', async () => {
                 // 60 km/h eastwards, one position per second, with time stamps of the last 15 minutes
                 const start = Date.now() - 15 * 60000;

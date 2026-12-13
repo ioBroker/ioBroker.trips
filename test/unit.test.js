@@ -55,7 +55,7 @@ function track(segments, options = {}) {
             const ms = seg.speed / 3.6;
             const steps = Math.ceil(seg.drive / ms / interval);
             for (let i = 0; i < steps; i++) {
-                x += Math.min(ms * interval, seg.drive - (i * ms * interval));
+                x += Math.min(ms * interval, seg.drive - i * ms * interval);
                 fixes.push(fixAt(ts, x, withSpeed ? ms : null));
                 ts += interval * 1000;
             }
@@ -178,7 +178,12 @@ describe('source helpers', () => {
             altitudeId: '',
             timestampId: '',
         };
-        const assembler = new SourceAssembler(source, fix => fixes.push(fix), () => {}, TIMERS);
+        const assembler = new SourceAssembler(
+            source,
+            fix => fixes.push(fix),
+            () => {},
+            TIMERS,
+        );
         assembler.init('a.speed', { val: 36, ts: 1, ack: true });
         assembler.init('a.hdop', { val: 1.2, ts: 1, ack: true });
         assembler.onStateChange('a.lat', { val: 52.5, ts: 1000, ack: true });
@@ -215,7 +220,12 @@ describe('source helpers', () => {
         };
         const now = Date.now();
         const wait = () => new Promise(resolve => setTimeout(resolve, 400));
-        const assembler = new SourceAssembler(source, fix => fixes.push(fix), () => {}, TIMERS);
+        const assembler = new SourceAssembler(
+            source,
+            fix => fixes.push(fix),
+            () => {},
+            TIMERS,
+        );
         assembler.init('g.latlon', { val: '38.69865;20.70798', ts: now - 4 * 86400000, ack: true });
         assembler.init('g.speed', { val: 0, ts: now, ack: true });
         assembler.onStateChange('g.timestamp', { val: now - 1000, ts: now, ack: true });
@@ -336,7 +346,13 @@ describe('trip detection', () => {
 
     it('uses the ignition: a traffic jam does not end the trip, the ignition off does', () => {
         const { detector, trips, started } = makeDetector('car');
-        const t = track([{ stand: 120 }, { drive: 3000, speed: 50 }, { stand: 900 }, { drive: 3000, speed: 50 }, { stand: 600 }]);
+        const t = track([
+            { stand: 120 },
+            { drive: 3000, speed: 50 },
+            { stand: 900 },
+            { drive: 3000, speed: 50 },
+            { stand: 600 },
+        ]);
         const ignitionOn = t.marks[1].from - 30000;
         const ignitionOff = t.marks[4].from + 20000;
         let lastTick = 0;
@@ -1191,7 +1207,11 @@ describe('place names', () => {
         assert.strictEqual(transliterateGreek('Μπαλί'), 'Bali', 'μπ at the start of a word');
         assert.strictEqual(transliterateGreek('Άγιος Νικόλαος'), 'Agios Nikolaos');
         assert.strictEqual(transliterateGreek('ΘΕΣΣΑΛΟΝΙΚΗ'), 'THESSALONIKI');
-        assert.strictEqual(transliterateGreek('Hafenstraße 1, Müllheim'), 'Hafenstraße 1, Müllheim', 'no Greek: as it is');
+        assert.strictEqual(
+            transliterateGreek('Hafenstraße 1, Müllheim'),
+            'Hafenstraße 1, Müllheim',
+            'no Greek: as it is',
+        );
         assert.strictEqual(hasGreek('Νυδρί'), true);
         assert.strictEqual(hasGreek('Nydri'), false);
     });
@@ -1214,5 +1234,248 @@ describe('place names', () => {
         assert.deepStrictEqual(cache, { '#version': 'de,en|2' }, 'the old cache is gone');
         geocoder.load(cache);
         assert.strictEqual(geocoder.takeChanges(), null, 'the own cache stays');
+    });
+});
+
+describe('state usages (getStateUsages)', () => {
+    const { analyzeConfig, toStateUsages, filterStateUsages, StateUsages } = require('../build/lib/stateUsages');
+
+    const OBJECTS = {
+        'system.adapter.nmea.0': { native: { chainLength: '0_userdata.0.boat.chain' } },
+        'nmea.0.gnssPositionData.position': {},
+        'nmea.0.waterDepth.waterDepthTrue': {},
+        'nmea.0.vesselHeading.headingTrue': {},
+        'nmea.0.info.connection': {},
+    };
+    const deps = (objects = OBJECTS) => ({
+        exists: async id => !!objects[id],
+        getObject: async id => objects[id] || null,
+        objectId: name => name.trim().replace(/[\s.]+/g, '_'),
+    });
+    const boat = (extra = {}) => ({
+        enabled: true,
+        name: 'Vita Nova',
+        type: 'boat',
+        consumptionMode: 'none',
+        watchSpeech: 'alarms',
+        ...extra,
+    });
+    const car = (extra = {}) => ({
+        enabled: true,
+        name: 'Car',
+        type: 'car',
+        consumptionMode: 'level',
+        consumptionStateId: 'vw.0.car.fuelLevel',
+        priceStateId: 'tankerkoenig.0.stations.0.diesel',
+        odometerId: 'vw.0.car.odometer',
+        watchSpeech: 'none',
+        ...extra,
+    });
+    const nmeaSource = (extra = {}) => ({
+        enabled: true,
+        object: 'Vita_Nova',
+        type: 'nmea',
+        baseId: 'nmea.0',
+        ...extra,
+    });
+    const genericSource = (extra = {}) => ({
+        enabled: true,
+        object: 'Car',
+        type: 'generic',
+        positionFormat: 'separate',
+        latitudeId: 'vw.0.car.lat',
+        longitudeId: 'vw.0.car.lon',
+        speedId: '',
+        ...extra,
+    });
+    const table = usages =>
+        usages.map(u => [u.id, u.access.join(','), u.where.join(' / '), u.active === false ? 'off' : 'on']);
+
+    it('lists the states of the sources after the preset, the anchor watch from the nmea source and the speech output', async () => {
+        const raw = await analyzeConfig(
+            { objects: [boat()], sources: [nmeaSource()], speechIds: 'sayit.0.tts.text, alexa2.0.Echo.speak' },
+            deps(),
+        );
+        assert.deepStrictEqual(table(toStateUsages(raw, 'trips.0')), [
+            ['nmea.0.gnssPositionData.position', 'read,trigger', 'Vita Nova / Source 1 (nmea.0) / Position', 'on'],
+            ['nmea.0.cogSogRapidUpdate.sog', 'read,trigger', 'Vita Nova / Source 1 (nmea.0) / Speed', 'on'],
+            [
+                'nmea.0.engineParametersRapidUpdate.speed',
+                'read,trigger',
+                'Vita Nova / Source 1 (nmea.0) / Ignition / engine',
+                'on',
+            ],
+            ['nmea.0.gnssPositionData.hdop', 'read,trigger', 'Vita Nova / Source 1 (nmea.0) / Accuracy', 'on'],
+            ['nmea.0.gnssPositionData.altitude', 'read,trigger', 'Vita Nova / Source 1 (nmea.0) / Altitude', 'on'],
+            [
+                '0_userdata.0.boat.chain',
+                'read,trigger',
+                'Vita Nova / Anchor watch / position watch / Chain counter (m)',
+                'on',
+            ],
+            [
+                'nmea.0.waterDepth.waterDepthTrue',
+                'read,trigger',
+                'Vita Nova / Anchor watch / position watch / Depth (m)',
+                'on',
+            ],
+            [
+                'nmea.0.vesselHeading.headingTrue',
+                'read,trigger',
+                'Vita Nova / Anchor watch / position watch / Heading (°)',
+                'on',
+            ],
+            [
+                'nmea.0.info.connection',
+                'read,trigger',
+                'Vita Nova / Anchor watch / position watch / Connection of the heading source',
+                'on',
+            ],
+            ['sayit.0.tts.text', 'write', 'Anchor watch / position watch / State for the speech output', 'on'],
+            ['alexa2.0.Echo.speak', 'write', 'Anchor watch / position watch / State for the speech output', 'on'],
+        ]);
+        const usage = toStateUsages(raw, 'trips.0')[0];
+        assert.strictEqual(usage.objectId, 'system.adapter.trips.0');
+        assert.strictEqual(usage.link, '#tab-instances/config/system.adapter.trips.0');
+    });
+
+    it('takes the own states of the anchor watch before those of the nmea source', async () => {
+        const raw = await analyzeConfig(
+            { objects: [boat({ anchorChainId: ' my.0.chain ', anchorDepthId: 'my.0.depth' })], sources: [] },
+            deps(),
+        );
+        assert.deepStrictEqual(
+            raw.map(u => u.id),
+            ['my.0.chain', 'my.0.depth'],
+        );
+    });
+
+    it('lists the consumption, the price and the odometer; the price only with a consumption', async () => {
+        const raw = await analyzeConfig({ objects: [car()], sources: [genericSource()] }, deps());
+        assert.deepStrictEqual(table(toStateUsages(raw, 'trips.0')), [
+            ['vw.0.car.lat', 'read,trigger', 'Car / Source 1 (vw.0.car) / Latitude', 'on'],
+            ['vw.0.car.lon', 'read,trigger', 'Car / Source 1 (vw.0.car) / Longitude', 'on'],
+            ['vw.0.car.fuelLevel', 'read,trigger', 'Car / State of the consumption', 'on'],
+            ['tankerkoenig.0.stations.0.diesel', 'read', 'Car / Price state', 'on'],
+            ['vw.0.car.odometer', 'read', 'Car / Odometer state', 'on'],
+        ]);
+        const none = await analyzeConfig({ objects: [car({ consumptionMode: 'none' })], sources: [] }, deps());
+        assert.deepStrictEqual(table(toStateUsages(none, 'trips.0')), [
+            ['tankerkoenig.0.stations.0.diesel', 'read', 'Car / Price state', 'off'],
+            ['vw.0.car.odometer', 'read', 'Car / Odometer state', 'on'],
+        ]);
+    });
+
+    it('a switched off source or object is not active; nobody speaks: the speech output is not active', async () => {
+        const raw = await analyzeConfig(
+            {
+                objects: [car({ enabled: false, consumptionMode: 'none', priceStateId: '', odometerId: '' })],
+                sources: [
+                    genericSource(),
+                    genericSource({ enabled: true, latitudeId: 'b.0.lat', longitudeId: 'b.0.lon' }),
+                ],
+                speechIds: 'sayit.0.tts.text',
+            },
+            deps(),
+        );
+        assert.deepStrictEqual(
+            toStateUsages(raw, 'trips.0').map(u => [u.id, u.active]),
+            [
+                ['vw.0.car.lat', false],
+                ['vw.0.car.lon', false],
+                ['b.0.lat', false],
+                ['b.0.lon', false],
+                ['sayit.0.tts.text', false],
+            ],
+        );
+        const offSource = await analyzeConfig(
+            {
+                objects: [car({ consumptionMode: 'none', priceStateId: '', odometerId: '' })],
+                sources: [genericSource({ enabled: false })],
+            },
+            deps(),
+        );
+        assert.deepStrictEqual(
+            offSource.map(u => [u.id, u.active]),
+            [
+                ['vw.0.car.lat', false],
+                ['vw.0.car.lon', false],
+            ],
+        );
+    });
+
+    it('a boat without a running nmea source has no anchor watch from it, unless the boat is switched off', async () => {
+        const running = await analyzeConfig({ objects: [boat()], sources: [nmeaSource({ enabled: false })] }, deps());
+        assert.ok(!running.some(u => u.id === '0_userdata.0.boat.chain'));
+        const off = await analyzeConfig(
+            { objects: [boat({ enabled: false })], sources: [nmeaSource({ enabled: false })] },
+            deps(),
+        );
+        assert.deepStrictEqual(
+            off.filter(u => u.id === '0_userdata.0.boat.chain').map(u => u.active),
+            [false],
+        );
+    });
+
+    it('a source names its object by its name or its ID; an object configured twice is listed once', async () => {
+        const raw = await analyzeConfig(
+            {
+                objects: [boat(), boat({ type: 'car' })],
+                sources: [nmeaSource({ object: 'Vita Nova' }), nmeaSource({ object: 'Other', baseId: 'nmea.1' })],
+            },
+            deps(),
+        );
+        assert.ok(raw.every(u => !u.id.startsWith('nmea.1.')));
+        assert.strictEqual(raw.filter(u => u.id === '0_userdata.0.boat.chain').length, 1);
+    });
+
+    it('translates the places, falls back to English and copes with broken settings', async () => {
+        const raw = await analyzeConfig({ objects: [car()], sources: [genericSource()] }, deps());
+        assert.deepStrictEqual(toStateUsages(raw, 'trips.0', 'de')[0].where, [
+            'Car',
+            'Quelle 1 (vw.0.car)',
+            'Breitengrad',
+        ]);
+        assert.deepStrictEqual(toStateUsages(raw, 'trips.0', 'xx')[0].where, [
+            'Car',
+            'Source 1 (vw.0.car)',
+            'Latitude',
+        ]);
+        assert.deepStrictEqual(await analyzeConfig({}, deps()), []);
+        assert.deepStrictEqual(
+            await analyzeConfig({ objects: [null, { name: '' }, 'x'], sources: [null, {}], speechIds: 5 }, deps()),
+            [],
+        );
+    });
+
+    it('answers admin, filters by ID and analyzes the settings once', async () => {
+        let reads = 0;
+        const counting = { ...deps(), exists: async id => (reads++, !!OBJECTS[id]) };
+        const usages = new StateUsages({ objects: [boat()], sources: [nmeaSource()] }, 'trips.0', counting);
+        const all = await usages.answer(undefined);
+        assert.strictEqual(all.version, 1);
+        assert.strictEqual(all.usages.length, 9);
+        const readsAfterFirst = reads;
+        const some = await usages.answer({ ids: ['nmea.0.info.connection', 7], lang: 'ru' });
+        assert.deepStrictEqual(
+            some.usages.map(u => u.where[2]),
+            ['Соединение источника курса'],
+        );
+        assert.strictEqual(reads, readsAfterFirst);
+        assert.strictEqual(filterStateUsages(all.usages, []).length, 9);
+
+        let fail = true;
+        const failing = new StateUsages({ objects: [boat()], sources: [nmeaSource()] }, 'trips.0', {
+            ...deps(),
+            exists: async id => {
+                if (fail) {
+                    throw new Error('no connection');
+                }
+                return !!OBJECTS[id];
+            },
+        });
+        assert.deepStrictEqual(await failing.answer({}), { version: 1, usages: [], error: 'no connection' });
+        fail = false;
+        assert.strictEqual((await failing.answer({})).usages.length, 9);
     });
 });

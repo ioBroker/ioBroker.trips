@@ -241,7 +241,17 @@ sendTo('trips.0', 'exportLogbook', { object: 'Car', year: 2026 }, res => console
 sendTo('trips.0', 'exportLogbook', { object: 'Car', year: 2026, changes: true }, res => console.log(res.result));
 // the changes as JSON
 sendTo('trips.0', 'getChanges', { object: 'Car', year: 2026 }, changes => console.log(changes));
+
+// the foreign states of the settings (admin asks it for its object browser)
+sendTo('trips.0', 'getStateUsages', { lang: 'en', ids: ['nmea.0.waterDepth.waterDepthTrue'] }, res => console.log(res.usages));
 ```
+
+admin asks every instance with the message `getStateUsages` which states it uses and shows it in the object browser
+(tab "Usage") and before an object is deleted. trips names the states of its settings the way it resolves them when it
+starts: the states of each source after its preset (e.g. `nmea.0.gnssPositionData.position` for an nmea source), the
+states of the consumption, the price and the odometer, the chain counter, the depth and the heading of the anchor
+watch (also those taken from the nmea source) and the states of the speech output. The states of an object or a
+source that is switched off are marked as not active.
 
 The summaries (`getTrips`, `lastTrip.json`, the files) are always in meters, seconds and m/s, the states (`live.*`,
 `lastTrip.*`, `stats.*`) in the units of the object (km, nm or mi; km/h, kn or mph).
@@ -335,6 +345,9 @@ understand; the end of the alarm is spoken with the volume of the device.
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (@GermanBluefox) admin shows which states the instance uses (message `getStateUsages`): the states of the sources (after their presets), of the consumption, the price and the odometer, of the anchor watch and of the speech output
+
 ### 0.0.8 (2026-12-13)
 * (@GermanBluefox) anchor widget: without a watch only an anchor that is down is shown, not the center of the last watch
 * (@GermanBluefox) a depth of more than 11 km is "not available" of the sensor (NMEA 2000: 0xFFFFFFFF × 0.01 m), not a depth
