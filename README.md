@@ -345,7 +345,7 @@ understand; the end of the alarm is spoken with the volume of the device.
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 0.0.9 (2026-12-13)
 * (@GermanBluefox) admin shows which states the instance uses (message `getStateUsages`): the states of the sources (after their presets), of the consumption, the price and the odometer, of the anchor watch and of the speech output
 
 ### 0.0.8 (2026-12-13)
@@ -362,9 +362,6 @@ understand; the end of the alarm is spoken with the volume of the device.
 
 ### 0.0.5 (2026-12-02)
 * (@GermanBluefox) first version on npm; the integration tests run again (js-controller 8)
-
-### 0.0.4 (2026-12-02)
-* (@GermanBluefox) watch: the alarm is over by itself when the positions stay inside the circle for a minute (message, spoken); the spoken alarm repeats until it is acknowledged, the watch ends or it is over
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
