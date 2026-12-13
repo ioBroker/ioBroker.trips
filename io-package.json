@@ -5,16 +5,16 @@
     "news": {
       "0.0.9": {
         "en": "admin shows which states the instance uses (message `getStateUsages`): the states of the sources (after their presets), of the consumption, the price and the odometer, of the anchor watch and of the speech output",
-        "de": "Admin zeigt, welche Staaten die Instanz verwendet (Message `getStateUsages`): Status der Quellen (nach ihren Presets), Verbrauch, Preis und Kilometerzähler, Ankeruhr und Sprachausgabe",
-        "ru": "admin показывает, какие состояния использует экземпляр (сообщение `getStateUsages`): состояния источников (после их предустановок), потребления, цены и одометра, часов привода и речевого вывода",
-        "pt": "admin mostra quais estados a instância usa (mensagem `getStateUsages`): os estados das fontes (após suas predefinições), do consumo, do preço e do odômetro, do relógio âncora e da saída de voz",
-        "nl": "admin laat zien welke staten de instantie gebruikt (bericht `GetStateUs`): de status van de bronnen (na hun voorinstellingen), van het verbruik, de prijs en de kilometerteller, van de ankerwacht en van de spraakuitvoer",
-        "fr": "admin indique les états utilisés par l'instance (message « GetStateUsages ») : l'état des sources (après leurs préréglages), de la consommation, du prix et du compteur kilométrique, de la montre Anchor et de la sortie vocale",
-        "it": "admin mostra gli stati utilizzati dall'istanza (messaggio `getStateUsages`): gli stati delle sorgenti (dopo i preset), del consumo, del prezzo e del contachilometri, dell'anchor watch e dell'output vocale",
-        "es": "admin muestra los estados que utiliza la instancia (mensaje `GetStateUsages`): los estados de las fuentes (tras sus ajustes preestablecidos), del consumo, el precio y el odómetro, del reloj de presentación y de la salida de voz",
-        "pl": "admin pokazuje, jakich stanów używa instancja (komunikat `GetStateUsages`): stany źródeł (po ich ustawieniach predefiniowanych), zużycie, cenę i licznik kilometrów, zegarka kotwiczenia i wyjścia mowy",
-        "uk": "admin показує, які стани використовує екземпляр (повідомлення `getStateUsages`): стани джерел (після їх пресетів), споживання, ціни та одометра, анкерного годинника та мовного виводу",
-        "zh-cn": "管理员显示实例使用了哪些状态（消息 `getStateUsages`）：信号源的状态（在预设之后）、消费、价格和里程表、锚定手表和语音输出的状态"
+        "de": "admin zeigt, welche Datenpunkte die Instanz nutzt (Nachricht `getStateUsages`): die Datenpunkte der Quellen (nach ihren Voreinstellungen), des Verbrauchs, des Preises und des Kilometerstands, der Ankerwache und der Sprachausgabe",
+        "ru": "admin показывает, какие состояния использует экземпляр (сообщение `getStateUsages`): состояния источников (после их предустановок), расхода, цены и пробега, якорной вахты и голосового вывода",
+        "pt": "o admin mostra que estados a instância usa (mensagem `getStateUsages`): os estados das fontes (após as suas predefinições), do consumo, do preço e do odómetro, da vigia de âncora e da saída de voz",
+        "nl": "admin toont welke states de instantie gebruikt (bericht `getStateUsages`): de states van de bronnen (na hun voorinstellingen), van het verbruik, de prijs en de kilometerstand, van de ankerwacht en van de spraakuitvoer",
+        "fr": "admin indique les états utilisés par l'instance (message `getStateUsages`) : les états des sources (après leurs préréglages), de la consommation, du prix et du compteur kilométrique, de la veille d'ancre et de la sortie vocale",
+        "it": "admin mostra quali stati usa l'istanza (messaggio `getStateUsages`): gli stati delle sorgenti (dopo le loro preimpostazioni), del consumo, del prezzo e del contachilometri, della guardia all'ancora e dell'uscita vocale",
+        "es": "admin muestra qué estados usa la instancia (mensaje `getStateUsages`): los estados de las fuentes (tras sus ajustes predefinidos), del consumo, del precio y del cuentakilómetros, de la guardia de fondeo y de la salida de voz",
+        "pl": "admin pokazuje, których stanów używa instancja (komunikat `getStateUsages`): stany źródeł (po ich ustawieniach wstępnych), zużycia, ceny i licznika kilometrów, wachty kotwicznej i komunikatów głosowych",
+        "uk": "admin показує, які стани використовує екземпляр (повідомлення `getStateUsages`): стани джерел (після їхніх попередніх налаштувань), витрати, ціни та пробігу, якірної вахти й голосового виводу",
+        "zh-cn": "admin 显示实例使用了哪些状态（消息 `getStateUsages`）：数据源（应用预设后）、消耗、价格和里程表、锚位监视以及语音输出的状态"
       },
       "0.0.8": {
         "en": "anchor widget: without a watch only an anchor that is down is shown, not the center of the last watch\na depth of more than 11 km is \"not available\" of the sensor (NMEA 2000: 0xFFFFFFFF × 0.01 m), not a depth",
