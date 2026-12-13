@@ -335,6 +335,10 @@ understand; the end of the alarm is spoken with the volume of the device.
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (@GermanBluefox) anchor widget: without a watch only an anchor that is down is shown, not the center of the last watch
+* (@GermanBluefox) a depth of more than 11 km is "not available" of the sensor (NMEA 2000: 0xFFFFFFFF × 0.01 m), not a depth
+
 ### 0.0.7 (2026-12-12)
 * (@GermanBluefox) the alarm of the watch is acknowledged with the button `watch.acknowledge`; `watch.alarm` is read-only
 * (@GermanBluefox) fixed the object structure: channel `anchor` for boats, role `value.speed` for the max. speeds, role `level` for the writable `watch.latitude`/`.longitude`

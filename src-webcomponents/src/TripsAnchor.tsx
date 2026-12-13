@@ -255,8 +255,9 @@ class TripsAnchorElement extends TripsElement<AnchorSettings> {
         const anchorLon = a('longitude');
         const anchor: LatLon | null = anchorLat !== null && anchorLon !== null ? [anchorLat, anchorLon] : null;
         const centerIsAnchor = !!(center && anchor && distance(center, anchor) < ON_ANCHOR);
-        // without a watch: the anchor, else nothing to circle
-        const shownCenter = active ? center : (anchor ?? center);
+        // without a watch: the anchor, if it is down. The center of the last watch stays in watch.latitude/longitude
+        // (the fallback when the next one starts without a position), but it marks nothing now
+        const shownCenter = active ? center : anchor;
         const chain = a('chain');
         const depth = a('depth');
         const heading = a('heading');

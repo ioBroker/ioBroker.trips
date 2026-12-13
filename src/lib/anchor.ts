@@ -70,6 +70,22 @@ export const HEADING_STALE = 5 * 60_000;
 export const LIFT_MARGIN = 1;
 
 /**
+ * Meters: a deeper value is no depth. The deepest point of the oceans is less than 11 km; more is a "not available"
+ * of the sensor, e.g. 0xFFFFFFFF × 0.01 m of NMEA 2000 (42 949 672.95 m, with the transducer offset a little more).
+ */
+export const MAX_DEPTH = 11_000;
+
+/**
+ * A depth as it may be used
+ *
+ * @param depth meters
+ * @returns null if it is no depth
+ */
+function validDepth(depth: number | null | undefined): number | null {
+    return typeof depth === 'number' && Number.isFinite(depth) && depth >= 0 && depth <= MAX_DEPTH ? depth : null;
+}
+
+/**
  * - dropped: the anchor left the bow roller
  * - bottom: the chain reached the bottom, the position is the one of the anchor
  * - lifted: the chain was taken in until the anchor hangs free, it will be set again (also when the position of the
@@ -125,6 +141,9 @@ export class AnchorTracker {
         saved?: Partial<AnchorState> | null,
     ) {
         this.st = { ...emptyAnchor(), ...(saved || {}) };
+        // saved by a version that took the "not available" of a sensor for a depth
+        this.st.depth = validDepth(this.st.depth);
+        this.st.minDepth = validDepth(this.st.minDepth);
         if (typeof saved?.holding !== 'boolean') {
             // saved by a version without it: an anchor on the bottom holds
             this.st.holding = this.st.bottom;
@@ -242,12 +261,16 @@ export class AnchorTracker {
         return null;
     }
 
-    /** A new value of the depth: a smaller one enlarges the swing circle */
+    /** A new value of the depth: a smaller one enlarges the swing circle. "Not available" of the sensor: unknown */
     onDepth(depth: number): void {
         if (!Number.isFinite(depth) || depth < 0) {
             return;
         }
         const st = this.st;
+        if (depth > MAX_DEPTH) {
+            st.depth = null;
+            return;
+        }
         st.depth = depth;
         if (st.lat !== null && (st.minDepth === null || depth < st.minDepth)) {
             st.minDepth = depth;

@@ -896,6 +896,18 @@ describe('anchor from the chain counter', () => {
         assert.strictEqual(anchor.headingAt(2000), 179, 'connected again');
     });
 
+    it('a depth of "not available" (NMEA 2000: 0xFFFFFFFF × 0.01 m) is unknown, also a saved one', () => {
+        const anchor = new AnchorTracker(settings);
+        anchor.onDepth(6);
+        anchor.onDepth(42949672.95 + 0.25);
+        assert.strictEqual(anchor.state.depth, null);
+        anchor.onDepth(5.5);
+        assert.strictEqual(anchor.state.depth, 5.5);
+        const saved = new AnchorTracker(settings, { depth: 42949673.2, minDepth: 42949673.2, chain: 0.5 });
+        assert.strictEqual(saved.state.depth, null);
+        assert.strictEqual(saved.state.minDepth, null);
+    });
+
     it('a falling tide enlarges the circle, a rising one does not shrink it', () => {
         const anchor = new AnchorTracker(settings);
         anchor.onDepth(10);
