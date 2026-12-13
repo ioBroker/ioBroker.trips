@@ -5,16 +5,16 @@
     "news": {
       "0.0.8": {
         "en": "anchor widget: without a watch only an anchor that is down is shown, not the center of the last watch\na depth of more than 11 km is \"not available\" of the sensor (NMEA 2000: 0xFFFFFFFF × 0.01 m), not a depth",
-        "de": "Anker-Widget: Ohne Uhr wird nur der gedrückte Anker gezeigt, nicht die Mitte der letzten Uhr\nDer Sensor ist „nicht verfügbar“ über 11 km (NMEA 2000:0xFFFFFFFF × 0,01 m), keine Tiefe",
-        "ru": "виджет якоря: без часов отображается только якорь, который находится вниз, а не центр последнего часового механизма\nглубина датчика более 11 км «недоступна» (NMEA 2000:0xFFFFFFFF × 0,01 м), а не глубина",
-        "pt": "widget de âncora: sem um relógio, só aparece uma âncora abaixada, não o centro do último relógio\no sensor não tem mais de 11 km de profundidade (NMEA 2000:0xFFFFFFFF × 0,01 m), não",
-        "nl": "ankerwidget: zonder horloge wordt alleen een anker weergegeven dat naar beneden staat, niet het midden van het laatste horloge\neen diepte van meer dan 11 km is „niet beschikbaar” van de sensor (NMEA 2000:0xFFFFFFFF × 0,01 m), geen diepte",
-        "fr": "widget d'ancrage : sans montre, seule l'ancre est affichée, pas le centre de la dernière montre\nune profondeur de plus de 11 km est « non disponible » du capteur (NMEA 2000 : 0xFFFFFFFF × 0,01 m), pas",
-        "it": "anchor widget: senza orologio è mostrata solo l'ancora giù, non il centro\nnon è «disponibile» una profondità del sensore superiore a 11 km (NMEA 2000:0xFFFFFFFF × 0,01 m)",
-        "es": "widget de anclaje: sin reloj solo se muestra un ancla caída, no el centro del último reloj\nuna profundidad de más de 11 km «no está disponible» del sensor (NMEA 2000:0xFFFFFFFF × 0,01 m), no una profundidad",
-        "pl": "widget kotwicy: bez zegarka wyświetlana jest tylko kotwica, która jest w dół, a nie środek ostatniego zegarka\ngłębokość większa niż 11 km jest „niedostępna” czujnika (NMEA 2000:0xFFFFFFFF × 0,01 m), a nie głębokość",
-        "uk": "віджет якоря: без годинника відображається лише якір, який знаходиться вниз, а не центр останнього годинника\nглибина більше 11 км «недоступна» датчика (NMEA 2000:0xFFFFFFFF × 0,01 м), не глибина",
-        "zh-cn": "锚点控件：如果没有手表，则只显示向下的锚点，而不是最后一只手表的中心\n超过 11 千米的传感器 “不可用”（NMEA 2000：0xFFFFFFF × 0.01 m），不是深度"
+        "de": "Anker-Widget: Ohne Wache wird nur ein ausgebrachter Anker gezeigt, nicht der Mittelpunkt der letzten Wache\nEine Tiefe von mehr als 11 km ist das „nicht verfügbar“ des Sensors (NMEA 2000: 0xFFFFFFFF × 0,01 m), keine Tiefe",
+        "ru": "Виджет якоря: без вахты показывается только отданный якорь, а не центр последней вахты\nГлубина более 11 км — это «нет данных» датчика (NMEA 2000: 0xFFFFFFFF × 0,01 м), а не глубина",
+        "pt": "Widget da âncora: sem vigia só é mostrada uma âncora lançada, não o centro da última vigia\nUma profundidade de mais de 11 km é o «não disponível» do sensor (NMEA 2000: 0xFFFFFFFF × 0,01 m), não uma profundidade",
+        "nl": "Ankerwidget: zonder wacht wordt alleen een uitgebracht anker getoond, niet het middelpunt van de laatste wacht\nEen diepte van meer dan 11 km is het 'niet beschikbaar' van de sensor (NMEA 2000: 0xFFFFFFFF × 0,01 m), geen diepte",
+        "fr": "Widget d'ancre : sans veille, seule une ancre mouillée est affichée, pas le centre de la dernière veille\nUne profondeur de plus de 11 km est le « non disponible » du capteur (NMEA 2000 : 0xFFFFFFFF × 0,01 m), pas une profondeur",
+        "it": "Widget dell'ancora: senza guardia viene mostrata solo un'ancora calata, non il centro dell'ultima guardia\nUna profondità di oltre 11 km è il «non disponibile» del sensore (NMEA 2000: 0xFFFFFFFF × 0,01 m), non una profondità",
+        "es": "Widget del ancla: sin guardia solo se muestra un ancla fondeada, no el centro de la última guardia\nUna profundidad de más de 11 km es el «no disponible» del sensor (NMEA 2000: 0xFFFFFFFF × 0,01 m), no una profundidad",
+        "pl": "Widżet kotwicy: bez wachty pokazywana jest tylko rzucona kotwica, a nie środek ostatniej wachty\nGłębokość ponad 11 km to „niedostępne” czujnika (NMEA 2000: 0xFFFFFFFF × 0,01 m), a nie głębokość",
+        "uk": "Віджет якоря: без вахти показується лише відданий якір, а не центр останньої вахти\nГлибина понад 11 км — це «немає даних» датчика (NMEA 2000: 0xFFFFFFFF × 0,01 м), а не глибина",
+        "zh-cn": "锚控件：未开启值守时只显示已抛下的锚，不再显示上次值守的中心点\n超过 11 千米的水深是传感器的“不可用”值（NMEA 2000：0xFFFFFFFF × 0.01 米），不是水深"
       },
       "0.0.7": {
         "en": "the alarm of the watch is acknowledged with the button `watch.acknowledge`; `watch.alarm` is read-only\nfixed the object structure: channel `anchor` for boats, role `value.speed` for the max. speeds, role `level` for the writable `watch.latitude`/`.longitude`",
