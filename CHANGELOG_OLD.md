@@ -1,4 +1,8 @@
 # Older changes
+## 0.0.3 (2026-12-02)
+* (@GermanBluefox) watch: every change to the messenger - on and off also by hand, at the end of a trip and by the ignition, a new radius, the acknowledged alarm, a chain counter that fell at once
+* (@GermanBluefox) watch: speech output (e.g. sayit, alexa2) - alarms only or also the changes, per object; the alarm repeats until it is acknowledged, with its own volume
+
 ## 0.0.2 (2026-12-02)
 * (@GermanBluefox) initial release
 * (@GermanBluefox) measured consumption (counter, level/SoC, flow), share under sail for boats, anchor/position watch, logbook with change log and CSV export

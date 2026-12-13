@@ -335,7 +335,7 @@ understand; the end of the alarm is spoken with the volume of the device.
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 0.0.8 (2026-12-13)
 * (@GermanBluefox) anchor widget: without a watch only an anchor that is down is shown, not the center of the last watch
 * (@GermanBluefox) a depth of more than 11 km is "not available" of the sensor (NMEA 2000: 0xFFFFFFFF × 0.01 m), not a depth
 
@@ -352,10 +352,6 @@ understand; the end of the alarm is spoken with the volume of the device.
 
 ### 0.0.4 (2026-12-02)
 * (@GermanBluefox) watch: the alarm is over by itself when the positions stay inside the circle for a minute (message, spoken); the spoken alarm repeats until it is acknowledged, the watch ends or it is over
-
-### 0.0.3 (2026-12-02)
-* (@GermanBluefox) watch: every change to the messenger - on and off also by hand, at the end of a trip and by the ignition, a new radius, the acknowledged alarm, a chain counter that fell at once
-* (@GermanBluefox) watch: speech output (e.g. sayit, alexa2) - alarms only or also the changes, per object; the alarm repeats until it is acknowledged, with its own volume
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
