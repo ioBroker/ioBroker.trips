@@ -689,6 +689,78 @@
                             "md": 4,
                             "lg": 3,
                             "xl": 3
+                        },
+                        {
+                            "type": "header",
+                            "text": "Journal",
+                            "size": 5,
+                            "newLine": true
+                        },
+                        {
+                            "type": "checkbox",
+                            "attr": "journal",
+                            "label": "Keep a journal",
+                            "help": "journal_help",
+                            "default": false,
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 6,
+                            "lg": 6,
+                            "xl": 6
+                        },
+                        {
+                            "type": "number",
+                            "attr": "journalHours",
+                            "label": "Entry underway every",
+                            "help": "journal_hours_help",
+                            "unit": "h",
+                            "min": 0,
+                            "default": 1,
+                            "hidden": "!data.journal",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        {
+                            "type": "checkbox",
+                            "attr": "journalEngine",
+                            "label": "Entries when the engine starts and stops",
+                            "help": "journal_engine_help",
+                            "default": true,
+                            "hidden": "!data.journal",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        {
+                            "type": "checkbox",
+                            "attr": "journalAnchor",
+                            "label": "Entries when the anchor holds and comes up",
+                            "help": "journal_anchor_help",
+                            "default": true,
+                            "hidden": "!data.journal || data.type !== 'boat'",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 4,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        {
+                            "type": "staticText",
+                            "text": "journal_values_hint",
+                            "hidden": "!data.journal",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
                         }
                     ]
                 }
@@ -1117,6 +1189,103 @@
                     "md": 8,
                     "lg": 6,
                     "xl": 6
+                }
+            }
+        },
+        "_journal": {
+            "type": "panel",
+            "label": "Journal",
+            "items": {
+                "_journalInfo": {
+                    "type": "staticText",
+                    "text": "journal_info",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_journalPresets": {
+                    "type": "sendTo",
+                    "command": "journalPresets",
+                    "jsonData": "{\"objects\": ${JSON.stringify(data.objects || [])}, \"sources\": ${JSON.stringify(data.sources || [])}, \"values\": ${JSON.stringify(data.journalValues || [])}}",
+                    "useNative": true,
+                    "showProcess": true,
+                    "variant": "outlined",
+                    "label": "Fill in the values",
+                    "help": "journal_presets_help",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "journalValues": {
+                    "type": "table",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "items": [
+                        {
+                            "type": "checkbox",
+                            "attr": "enabled",
+                            "title": "Enabled",
+                            "width": "6%",
+                            "default": true
+                        },
+                        {
+                            "type": "autocompleteSendTo",
+                            "attr": "object",
+                            "title": "Object",
+                            "command": "getObjectNames",
+                            "freeSolo": true,
+                            "noTranslation": true,
+                            "width": "14%",
+                            "default": ""
+                        },
+                        {
+                            "type": "text",
+                            "attr": "name",
+                            "title": "Name",
+                            "width": "16%",
+                            "default": ""
+                        },
+                        {
+                            "type": "objectId",
+                            "attr": "stateId",
+                            "title": "State",
+                            "width": "36%",
+                            "default": ""
+                        },
+                        {
+                            "type": "text",
+                            "attr": "unit",
+                            "title": "Unit",
+                            "width": "8%",
+                            "default": "",
+                            "help": "journal_unit_help"
+                        },
+                        {
+                            "type": "number",
+                            "attr": "digits",
+                            "title": "Decimals",
+                            "width": "8%",
+                            "min": 0,
+                            "max": 6,
+                            "default": 1
+                        },
+                        {
+                            "type": "number",
+                            "attr": "maxAge",
+                            "title": "Max. age (min)",
+                            "width": "12%",
+                            "min": 0
+                        }
+                    ]
                 }
             }
         },

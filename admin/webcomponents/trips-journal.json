@@ -1,0 +1,95 @@
+{
+    "$schema": "https://raw.githubusercontent.com/ioBroker/web-components/main/schemas/manifest.json",
+    "manifestVersion": 1,
+    "tag": "iob-trips-journal",
+    "name": {
+        "en": "Journal",
+        "de": "Logbuch",
+        "ru": "Бортовой журнал",
+        "pt": "Diário de viagem",
+        "nl": "Logboek",
+        "fr": "Journal de bord",
+        "it": "Giornale di bordo",
+        "es": "Cuaderno de bitácora",
+        "pl": "Dziennik",
+        "uk": "Бортовий журнал",
+        "zh-cn": "日志"
+    },
+    "description": {
+        "en": "The journal of a boat, car or person: the entries at the departure, the arrival, underway, of the engine and at the anchor with their values; comments, new entries and the export as CSV",
+        "de": "Das Logbuch eines Bootes, Autos oder einer Person: die Einträge bei Abfahrt, Ankunft, unterwegs, vom Motor und vor Anker mit ihren Werten; Kommentare, neue Einträge und der Export als CSV",
+        "ru": "Бортовой журнал лодки, автомобиля или человека: записи при отправлении, прибытии, в пути, двигателя и на якоре с их значениями; комментарии, новые записи и экспорт в CSV",
+        "pt": "O diário de viagem de um barco, carro ou pessoa: os registos na partida, na chegada, em viagem, do motor e no fundeadouro com os seus valores; comentários, novos registos e exportação em CSV",
+        "nl": "Het logboek van een boot, auto of persoon: de notities bij vertrek, aankomst, onderweg, van de motor en voor anker met hun waarden; opmerkingen, nieuwe notities en de export als CSV",
+        "fr": "Le journal de bord d'un bateau, d'une voiture ou d'une personne : les entrées au départ, à l'arrivée, en route, du moteur et au mouillage avec leurs valeurs ; commentaires, nouvelles entrées et export en CSV",
+        "it": "Il giornale di bordo di una barca, un'auto o una persona: le annotazioni alla partenza, all'arrivo, in viaggio, del motore e all'ancora con i loro valori; commenti, nuove annotazioni ed esportazione in CSV",
+        "es": "El cuaderno de bitácora de un barco, coche o persona: las anotaciones en la salida, la llegada, en ruta, del motor y al fondear con sus valores; comentarios, nuevas anotaciones y exportación en CSV",
+        "pl": "Dziennik łodzi, samochodu lub osoby: wpisy przy wyjeździe, przyjeździe, w drodze, silnika i na kotwicy wraz z wartościami; komentarze, nowe wpisy i eksport do CSV",
+        "uk": "Бортовий журнал човна, автомобіля чи людини: записи під час відправлення, прибуття, у дорозі, двигуна і на якорі з їхніми значеннями; коментарі, нові записи та експорт у CSV",
+        "zh-cn": "船只、汽车或人员的日志：出发、到达、途中、发动机和抛锚时的记录及其数值；备注、新记录以及导出为 CSV"
+    },
+    "icon": "trips-journal.svg",
+    "module": "trips-journal.js",
+    "size": {
+        "width": 700,
+        "height": 600
+    },
+    "settings": {
+        "type": "panel",
+        "items": {
+            "instance": {
+                "type": "instance",
+                "adapter": "trips",
+                "default": "trips.0",
+                "label": {
+                    "en": "Trips adapter instance",
+                    "de": "Instanz des Trips-Adapters",
+                    "ru": "Экземпляр адаптера Trips",
+                    "pt": "Instância do adaptador Trips",
+                    "nl": "Instantie van de Trips-adapter",
+                    "fr": "Instance de l'adaptateur Trips",
+                    "it": "Istanza dell'adattatore Trips",
+                    "es": "Instancia del adaptador Trips",
+                    "pl": "Instancja adaptera Trips",
+                    "uk": "Екземпляр адаптера Trips",
+                    "zh-cn": "Trips 适配器实例"
+                }
+            },
+            "object": {
+                "type": "selectSendTo",
+                "command": "getObjectNames",
+                "instance": "${data.instance}",
+                "data": {
+                    "enabled": true,
+                    "empty": true
+                },
+                "label": {
+                    "en": "Object",
+                    "de": "Objekt",
+                    "ru": "Объект",
+                    "pt": "Objeto",
+                    "nl": "Object",
+                    "fr": "Objet",
+                    "it": "Oggetto",
+                    "es": "Objeto",
+                    "pl": "Obiekt",
+                    "uk": "Об'єкт",
+                    "zh-cn": "对象"
+                },
+                "help": {
+                    "en": "Empty: the element offers the objects of the instance and remembers the choice",
+                    "de": "Leer: Das Element bietet die Objekte der Instanz an und merkt sich die Wahl",
+                    "ru": "Пусто: элемент предлагает объекты экземпляра и запоминает выбор",
+                    "pt": "Vazio: o elemento oferece os objetos da instância e memoriza a escolha",
+                    "nl": "Leeg: het element biedt de objecten van de instantie aan en onthoudt de keuze",
+                    "fr": "Vide : l'élément propose les objets de l'instance et mémorise le choix",
+                    "it": "Vuoto: l'elemento offre gli oggetti dell'istanza e ricorda la scelta",
+                    "es": "Vacío: el elemento ofrece los objetos de la instancia y recuerda la elección",
+                    "pl": "Puste: element oferuje obiekty instancji i zapamiętuje wybór",
+                    "uk": "Порожньо: елемент пропонує об’єкти екземпляра і запам’ятовує вибір",
+                    "zh-cn": "留空：元素列出实例的对象并记住所选项"
+                }
+            }
+        }
+    }
+}

@@ -166,5 +166,22 @@
     "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100, escrito como volumen;texto (sayit, alexa2). Vacío: el volumen del dispositivo",
     "Repeat the alarm every": "Repetir la alarma cada",
     "Until it is acknowledged (watch.acknowledge) or the watch ends. 0 = once": "Hasta que se confirme (watch.acknowledge) o termine la guardia. 0 = una vez",
-    "s": "s"
+    "s": "s",
+    "Journal": "Cuaderno de bitácora",
+    "Keep a journal": "Llevar un cuaderno de bitácora",
+    "journal_help": "Una anotación en la salida, en la llegada, en ruta, cuando el motor arranca o se para y al fondear, cada una con la posición, el lugar, la velocidad y los valores de la pestaña Cuaderno de bitácora. A cada anotación se le puede escribir un comentario, también después; cada cambio se conserva. Exportación en CSV",
+    "Entry underway every": "Anotación en ruta cada",
+    "journal_hours_help": "0: ninguna. Predeterminado: 1",
+    "Entries when the engine starts and stops": "Anotaciones cuando el motor arranca y se para",
+    "journal_engine_help": "Necesita una fuente con encendido o revoluciones del motor (nmea: la pone sola)",
+    "Entries when the anchor holds and comes up": "Anotaciones cuando el ancla agarra y cuando sube",
+    "journal_anchor_help": "Con contador de cadena: cuando la cadena queda fuera, con su longitud",
+    "journal_values_hint": "Los valores de cada anotación se ajustan en la pestaña Cuaderno de bitácora.",
+    "journal_info": "Cada anotación del cuaderno de un objeto guarda estos valores tal como están en el momento de la anotación. Un valor más antiguo que \"Edad máx.\" se omite: un motor apagado no envía nada. Los lugares (puertos deportivos, calas) vienen de la pestaña Lugares, si no de la dirección.",
+    "Fill in the values": "Rellenar los valores",
+    "journal_presets_help": "Busca los estados habituales de cada objeto con cuaderno activado: primero los sensores del barco (nmea, witmotion), luego un adaptador del tiempo donde estos no envían nada. Los valores existentes se mantienen.",
+    "State": "Estado",
+    "journal_unit_help": "Vacío: la unidad del estado",
+    "Decimals": "Decimales",
+    "Max. age (min)": "Edad máx. (min)"
 }

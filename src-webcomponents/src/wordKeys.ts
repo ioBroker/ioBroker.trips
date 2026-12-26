@@ -209,13 +209,45 @@ const ANCHOR_WORDS = [
     'no_position',
 ] as const;
 
+const JOURNAL_WORDS = [
+    ...HINT_WORDS,
+    'loading',
+    'object',
+    'jr_start',
+    'jr_end',
+    'jr_hourly',
+    'jr_engine_on',
+    'jr_engine_off',
+    'jr_anchor',
+    'jr_anchor_up',
+    'jr_manual',
+    'jr_none',
+    'jr_no_entries',
+    'jr_new',
+    'jr_add',
+    'jr_comment_placeholder',
+    'jr_edit',
+    'jr_add_comment',
+    'jr_save',
+    'jr_cancel',
+    'jr_export',
+    'jr_year',
+    'jr_chain',
+    'jr_course',
+    'jr_on',
+    'jr_off',
+    'jr_edited',
+    'jr_earlier',
+] as const;
+
 /** A word an element shows */
 export type ElementWordKey =
     | (typeof MAP_WORDS)[number]
     | (typeof LIST_WORDS)[number]
     | (typeof BROWSER_WORDS)[number]
     | (typeof DIAGNOSTICS_WORDS)[number]
-    | (typeof ANCHOR_WORDS)[number];
+    | (typeof ANCHOR_WORDS)[number]
+    | (typeof JOURNAL_WORDS)[number];
 
 /** The overview contains the map and the anchor element */
 const OVERVIEW_WORDS = [...new Set<WordKey>([...MAP_WORDS, ...ANCHOR_WORDS])];
@@ -228,4 +260,5 @@ export const COMPONENT_WORDS: Record<ComponentName, readonly WordKey[]> = {
     'trips-diagnostics': DIAGNOSTICS_WORDS,
     'trips-anchor': ANCHOR_WORDS,
     'trips-overview': OVERVIEW_WORDS,
+    'trips-journal': JOURNAL_WORDS,
 };

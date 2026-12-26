@@ -166,5 +166,22 @@
     "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device",
     "Repeat the alarm every": "Repeat the alarm every",
     "Until it is acknowledged (watch.acknowledge) or the watch ends. 0 = once": "Until it is acknowledged (watch.acknowledge) or the watch ends. 0 = once",
-    "s": "s"
+    "s": "s",
+    "Journal": "Journal",
+    "Keep a journal": "Keep a journal",
+    "journal_help": "An entry at the departure, at the arrival, underway, when the engine starts or stops and at the anchor, each with the position, the place, the speed and the values of the tab Journal. A comment can be written to every entry, also later; every change is kept. Export as CSV",
+    "Entry underway every": "Entry underway every",
+    "journal_hours_help": "0: none. Default: 1",
+    "Entries when the engine starts and stops": "Entries when the engine starts and stops",
+    "journal_engine_help": "Needs a source with the ignition or the engine speed (nmea: set by itself)",
+    "Entries when the anchor holds and comes up": "Entries when the anchor holds and comes up",
+    "journal_anchor_help": "With a chain counter: when the chain stays out, with its length",
+    "journal_values_hint": "Which values every entry keeps is set in the tab Journal.",
+    "journal_info": "Every entry of the journal of an object keeps these values as they are at the moment of the entry. A value older than \"Max. age\" is left out: an engine that is off sends nothing. The places (marinas, bays) come from the tab Places, else from the address.",
+    "Fill in the values": "Fill in the values",
+    "journal_presets_help": "Looks for the usual states of each object whose journal is on: the sensors of the boat (nmea, witmotion) first, a weather adapter where they send nothing. The values that are there stay.",
+    "State": "State",
+    "journal_unit_help": "Empty: the unit of the state",
+    "Decimals": "Decimals",
+    "Max. age (min)": "Max. age (min)"
 }

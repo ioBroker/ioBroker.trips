@@ -166,5 +166,22 @@
     "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100, scritto come volume;testo (sayit, alexa2). Vuoto: il volume del dispositivo",
     "Repeat the alarm every": "Ripetere l'allarme ogni",
     "Until it is acknowledged (watch.acknowledge) or the watch ends. 0 = once": "Finché non viene confermato (watch.acknowledge) o la guardia termina. 0 = una volta",
-    "s": "s"
+    "s": "s",
+    "Journal": "Giornale di bordo",
+    "Keep a journal": "Tenere un giornale di bordo",
+    "journal_help": "Un'annotazione alla partenza, all'arrivo, in viaggio, quando il motore si accende o si spegne e all'ancora, ciascuna con la posizione, il luogo, la velocità e i valori della scheda Giornale di bordo. A ogni annotazione si può aggiungere un commento, anche dopo; ogni modifica viene conservata. Esportazione in CSV",
+    "Entry underway every": "Annotazione in viaggio ogni",
+    "journal_hours_help": "0: nessuna. Predefinito: 1",
+    "Entries when the engine starts and stops": "Annotazioni quando il motore si accende e si spegne",
+    "journal_engine_help": "Serve una sorgente con accensione o giri del motore (nmea: impostata da sé)",
+    "Entries when the anchor holds and comes up": "Annotazioni quando l'ancora fa presa e quando risale",
+    "journal_anchor_help": "Con contacatena: quando la catena resta fuori, con la sua lunghezza",
+    "journal_values_hint": "I valori di ogni annotazione si impostano nella scheda Giornale di bordo.",
+    "journal_info": "Ogni annotazione del giornale di bordo di un oggetto contiene questi valori come sono al momento dell'annotazione. Un valore più vecchio di \"Età max.\" viene tralasciato: un motore spento non invia nulla. I luoghi (marine, baie) vengono dalla scheda Luoghi, altrimenti dall'indirizzo.",
+    "Fill in the values": "Compilare i valori",
+    "journal_presets_help": "Cerca gli stati consueti di ogni oggetto con giornale attivo: prima i sensori della barca (nmea, witmotion), poi un adattatore meteo dove questi non inviano nulla. I valori presenti restano.",
+    "State": "Stato",
+    "journal_unit_help": "Vuoto: l'unità dello stato",
+    "Decimals": "Decimali",
+    "Max. age (min)": "Età max. (min)"
 }

@@ -1164,6 +1164,236 @@ describe('logbook', () => {
     });
 });
 
+describe('journal', () => {
+    const {
+        Journal,
+        applyComment,
+        journalCsv,
+        journalText,
+        journalValue,
+        journalValuesOf,
+        presetValues,
+    } = require('../build/lib/journal');
+    const at = (y, mo, d, h, m, s = 0) => new Date(y, mo, d, h, m, s).getTime();
+
+    /** The file storage of the instance in memory */
+    function memoryStore() {
+        const files = {};
+        return {
+            files,
+            readJson: async path => (files[path] ? JSON.parse(files[path]) : null),
+            writeJson: async (path, data) => {
+                files[path] = JSON.stringify(data);
+            },
+        };
+    }
+
+    const options = {
+        lang: 'en',
+        distanceUnit: 'nm',
+        speedUnit: 'kn',
+        formatNumber: (value, digits) => value.toFixed(digits),
+    };
+
+    it('stores the entries per year with IDs of their time', async () => {
+        const store = memoryStore();
+        const journal = new Journal(store, 'Boat');
+        const a = await journal.add({ ts: at(2026, 11, 31, 23, 30), event: 'hourly', values: [] });
+        const b = await journal.add({
+            ts: at(2027, 0, 1, 0, 30),
+            event: 'manual',
+            values: [],
+            comment: 'Happy new year',
+        });
+        const c = await journal.add({ ts: at(2027, 0, 1, 0, 30), event: 'engineOn', values: [] });
+        assert.strictEqual(a.id, '20261231-233000');
+        assert.strictEqual(b.id, '20270101-003000');
+        assert.strictEqual(c.id, '20270101-003000-2', 'two in one second');
+        assert.ok(store.files['Boat/journal-2026.json'] && store.files['Boat/journal-2027.json']);
+
+        // read again from the files
+        const again = new Journal(store, 'Boat');
+        const list = await again.list(at(2026, 0, 1, 0, 0), at(2028, 0, 1, 0, 0));
+        assert.deepStrictEqual(
+            list.map(e => e.id),
+            [c.id, b.id, a.id],
+            'newest first, across the years',
+        );
+        assert.strictEqual((await again.last(at(2027, 5, 1, 0, 0))).id, c.id);
+        assert.strictEqual((await again.find(b.id)).comment, 'Happy new year');
+        assert.strictEqual(await again.find('20250101-000000'), null);
+    });
+
+    it('keeps every comment that was replaced', async () => {
+        const entry = { id: 'x', ts: 1, event: 'anchor', values: [] };
+        assert.strictEqual(applyComment(entry, '  Sand, holds well ', 10, 'state'), true);
+        assert.strictEqual(entry.comment, 'Sand, holds well');
+        assert.strictEqual(entry.edits, undefined, 'the first comment is no change');
+        assert.strictEqual(applyComment(entry, 'Sand, holds well', 11, 'state'), false);
+        applyComment(entry, 'Weed, set twice', 12, 'admin.0');
+        applyComment(entry, '', 13, 'admin.0');
+        assert.strictEqual(entry.comment, undefined);
+        assert.deepStrictEqual(entry.edits, [
+            { ts: 12, comment: 'Sand, holds well', source: 'admin.0' },
+            { ts: 13, comment: 'Weed, set twice', source: 'admin.0' },
+        ]);
+
+        const store = memoryStore();
+        const journal = new Journal(store, 'Boat');
+        const added = await journal.add({ ts: at(2026, 5, 1, 12, 0), event: 'anchor', values: [], chain: 35 });
+        await journal.comment(added.id, 'Good holding', 20, 'message');
+        const read = await new Journal(store, 'Boat').find(added.id);
+        assert.strictEqual(read.comment, 'Good holding', 'stored');
+        assert.strictEqual(await journal.comment('20260601-130000', 'x', 21, 'message'), null);
+    });
+
+    it('drops the automatic entries of a trip that was too short, and forgets old positions', async () => {
+        const store = memoryStore();
+        const journal = new Journal(store, 'Boat');
+        const start = at(2026, 5, 1, 10, 0);
+        await journal.add({ ts: start, event: 'start', tripStart: start, values: [], lat: 54.4, lon: 10.2 });
+        await journal.add({ ts: start + 60000, event: 'engineOff', tripStart: start, values: [] });
+        await journal.add({ ts: start + 90000, event: 'manual', tripStart: start, values: [] });
+        await journal.add({ ts: start + 120000, event: 'hourly', tripStart: start, values: [], comment: 'Keep' });
+        await journal.add({ ts: start + 180000, event: 'engineOn', values: [], lat: 54.4, lon: 10.2 });
+        assert.strictEqual(await journal.dropTrip(start), 2);
+        const left = await journal.list(0, Infinity);
+        assert.deepStrictEqual(
+            left.map(e => e.event),
+            ['engineOn', 'hourly', 'manual'],
+        );
+        assert.strictEqual(await journal.forgetPositions(start + 200000, [2026]), 1);
+        assert.strictEqual((await journal.list(0, Infinity))[0].lat, undefined);
+    });
+
+    it('takes the values as they are, rounded, and leaves out old ones', () => {
+        const now = 1_000_000_000;
+        const state = (val, age = 0) => ({ val, ts: now - age, ack: true });
+        assert.strictEqual(journalValue(state(1013.26), { digits: 0, maxAge: '' }, now), 1013);
+        assert.strictEqual(journalValue(state(4.678), { digits: '', maxAge: '' }, now), 4.68, 'default 2 decimals');
+        assert.strictEqual(journalValue(state(72, 11 * 60000), { digits: 0, maxAge: 10 }, now), null, 'too old');
+        assert.strictEqual(journalValue(state(72, 9 * 60000), { digits: 0, maxAge: '10' }, now), 72);
+        assert.strictEqual(journalValue(state('3908:18:00', 1e9), { digits: 1, maxAge: 0 }, now), '3908:18:00');
+        assert.strictEqual(journalValue(state(' Clear sky '), { digits: 0 }, now), 'Clear sky');
+        assert.strictEqual(journalValue(state(true), {}, now), true);
+        assert.strictEqual(journalValue(state(null), {}, now), null);
+        assert.strictEqual(journalValue(null, {}, now), null);
+        assert.strictEqual(journalValue(state(''), {}, now), null);
+
+        const values = [
+            { object: 'Boat', name: 'Wind', stateId: 'nmea.0.windData.windSpeedTrue', enabled: true },
+            { object: 'Boat', name: 'Off', stateId: 'x.0.a', enabled: false },
+            { object: 'Car', name: 'Weather', stateId: 'x.0.b' },
+            { object: 'Boat', name: '', stateId: 'x.0.c' },
+            { object: ' Boat ', name: 'Depth', stateId: 'nmea.0.waterDepth.depth' },
+        ];
+        assert.deepStrictEqual(
+            journalValuesOf(values, 'Boat').map(v => v.name),
+            ['Wind', 'Depth'],
+        );
+    });
+
+    it('writes an entry in one line and the journal as CSV', () => {
+        const anchored = {
+            id: '20260601-142000',
+            ts: at(2026, 5, 1, 14, 20),
+            event: 'anchor',
+            place: 'Laboe bay',
+            lat: 54.41,
+            lon: 10.22,
+            speed: 0.2,
+            chain: 35,
+            values: [
+                { name: 'Air pressure', value: 1013, unit: 'hPa' },
+                { name: 'Weather', value: 'Clear sky' },
+            ],
+            comment: 'Sand; holds',
+        };
+        assert.strictEqual(
+            journalText(anchored, options),
+            'Anchored 02:20 PM, Laboe bay, 35 m chain, Air pressure 1013 hPa, Weather Clear sky, "Sand; holds"'.replace(
+                '02:20 PM',
+                new Date(anchored.ts).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' }),
+            ),
+        );
+        const underway = {
+            id: '20260601-110000',
+            ts: at(2026, 5, 1, 11, 0),
+            event: 'hourly',
+            speed: 5.2,
+            course: 87,
+            distance: 4.3,
+            engine: false,
+            values: [
+                { name: 'Air pressure', value: 1014, unit: 'hPa' },
+                { name: 'Wind', value: 12.4, unit: 'kn' },
+            ],
+        };
+        const csv = journalCsv([underway, anchored], options);
+        assert.ok(csv.startsWith('\ufeff'), 'with the byte order mark for Excel');
+        const lines = csv.slice(1).trim().split('\r\n');
+        assert.strictEqual(lines.length, 3);
+        const head = lines[0].split(';');
+        assert.deepStrictEqual(head.slice(-4), ['Air pressure (hPa)', 'Wind (kn)', 'Weather', 'Comment']);
+        const first = lines[1].split(';');
+        assert.strictEqual(first[2], 'Underway');
+        assert.strictEqual(first[6], '5.2');
+        assert.strictEqual(first[7], '87');
+        assert.strictEqual(first[9], 'off');
+        assert.strictEqual(first[11], '1014', 'without the unit, it is in the head');
+        assert.ok(lines[2].endsWith(';Clear sky;"Sand; holds"'), lines[2]);
+        assert.ok(lines[2].includes(';54.410000;10.220000;'));
+    });
+
+    it('finds the values of the presets: a fresh sensor of the boat first, else the newest', async () => {
+        const now = Date.UTC(2026, 11, 26, 12, 0);
+        const day = 24 * 3600000;
+        const states = {
+            'nmea.0.actualPressure.pressure': { unit: 'hPa', ts: now - 4 * day },
+            'nmea.0.environmentalParameters.atmosphericPressure': { unit: 'hPa', ts: now - 180 * day },
+            'open-meteo-weather.0.weather.current.pressure_msl': { unit: 'hPa', ts: now - 600000 },
+            'open-meteo-weather.0.weather.current.weather_text': { ts: now - 600000 },
+            'nmea.0.windData.windSpeedTrue': { unit: 'kn', ts: now - 1000 },
+            'nmea.1.windData.windSpeedAverage': { unit: 'kn', ts: now - 1000 },
+            'nmea.0.engineParametersDynamic.totalEngineHours': { ts: now - 2 * day },
+            'witmotion.0.waves.height': { unit: 'm', ts: now - 60000 },
+        };
+        const asked = [];
+        const find = async pattern => {
+            asked.push(pattern);
+            const regex = new RegExp(`^${pattern.replace(/\./g, '\\.').replace(/\*/g, '[^.]+')}$`);
+            return Object.entries(states)
+                .filter(([id]) => regex.test(id))
+                .map(([id, s]) => ({ id, unit: s.unit, ts: s.ts }));
+        };
+        const boat = await presetValues('boat', find, 'nmea.0', 'de', now);
+        const byName = Object.fromEntries(boat.map(v => [v.name, v]));
+        assert.strictEqual(
+            byName.Luftdruck.stateId,
+            'open-meteo-weather.0.weather.current.pressure_msl',
+            'the sensor sent nothing for days',
+        );
+        assert.strictEqual(byName.Luftdruck.unit, 'hPa');
+        assert.strictEqual(byName.Wetter.stateId, 'open-meteo-weather.0.weather.current.weather_text');
+        assert.strictEqual(byName.Wind.stateId, 'nmea.0.windData.windSpeedTrue', 'the instance of the source');
+        assert.strictEqual(byName.Wellenhöhe.stateId, 'witmotion.0.waves.height');
+        assert.strictEqual(
+            byName.Motorstunden.stateId,
+            'nmea.0.engineParametersDynamic.totalEngineHours',
+            'no fresher one: the newest',
+        );
+        assert.strictEqual(byName.Motorstunden.maxAge, '', 'engine hours never get too old');
+        assert.ok(!asked.some(p => p.startsWith('nmea.*')), 'the nmea instance of the object is used');
+        assert.strictEqual(byName.Böen, undefined, 'nothing found, nothing added');
+
+        const car = await presetValues('car', find, '', 'en', now);
+        assert.deepStrictEqual(
+            car.map(v => v.name),
+            ['Weather'],
+        );
+    });
+});
+
 describe('speech output', () => {
     const { shouldSpeak, speechMode, speechTargets, speechValue } = require('../build/lib/speech');
 

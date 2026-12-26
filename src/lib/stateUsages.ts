@@ -7,6 +7,7 @@
  * states, the anchor watch of the boats and the speech output. The settings do not change while the instance runs (a
  * change restarts it), so they are analyzed once; the places are put into words per language.
  */
+import { journalValuesOf } from './journal';
 import type { TrackedObjectConfig, TripsAdapterConfig } from '../types';
 import { resolveSource, type ObjectExists, type ResolvedSource } from './source';
 import { resolveAnchorStates, type GetObject } from './anchorStates';
@@ -301,6 +302,19 @@ const WORDS = {
         uk: 'Стан для голосового виводу',
         'zh-cn': '语音输出状态',
     },
+    Journal: {
+        en: 'Journal',
+        de: 'Logbuch',
+        ru: 'Бортовой журнал',
+        pt: 'Diário de viagem',
+        nl: 'Logboek',
+        fr: 'Journal de bord',
+        it: 'Giornale di bordo',
+        es: 'Cuaderno de bitácora',
+        pl: 'Dziennik',
+        uk: 'Бортовий журнал',
+        'zh-cn': '日志',
+    },
 } satisfies Record<string, ioBroker.Translated>;
 
 type Word = keyof typeof WORDS;
@@ -350,6 +364,7 @@ export interface AnalyzeDeps {
  *   at the start and at the end of a trip
  * - the anchor watch of a boat: the chain counter, the depth, the heading and the connection of the instance of the
  *   heading, its own states or those of its nmea source; read and followed (trigger)
+ * - the values of the journal of an object: read when an entry is made
  * - the states of the speech output: written; not active if no object speaks
  *
  * A usage of an object or a source that is switched off is not active.
@@ -434,6 +449,10 @@ export async function analyzeConfig(config: Partial<TripsAdapterConfig>, deps: A
                     active,
                 );
             }
+        }
+
+        for (const value of journalValuesOf(config.journalValues, name)) {
+            add(value.stateId, ['read'], [name, { word: 'Journal' }, value.name.trim()], active && !!obj.journal);
         }
     }
 

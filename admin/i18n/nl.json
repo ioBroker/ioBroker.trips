@@ -166,5 +166,22 @@
     "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100, geschreven als volume;tekst (sayit, alexa2). Leeg: het volume van het apparaat",
     "Repeat the alarm every": "Alarm herhalen elke",
     "Until it is acknowledged (watch.acknowledge) or the watch ends. 0 = once": "Tot het bevestigd is (watch.acknowledge) of de wacht eindigt. 0 = eenmaal",
-    "s": "s"
+    "s": "s",
+    "Journal": "Logboek",
+    "Keep a journal": "Logboek bijhouden",
+    "journal_help": "Een notitie bij vertrek, bij aankomst, onderweg, wanneer de motor start of stopt en voor anker, telkens met positie, plaats, snelheid en de waarden van het tabblad Logboek. Bij elke notitie kan een opmerking worden geschreven, ook later; elke wijziging blijft bewaard. Export als CSV",
+    "Entry underway every": "Notitie onderweg elke",
+    "journal_hours_help": "0: geen. Standaard: 1",
+    "Entries when the engine starts and stops": "Notities wanneer de motor start en stopt",
+    "journal_engine_help": "Vereist een bron met contact of motortoerental (nmea: stelt dit zelf in)",
+    "Entries when the anchor holds and comes up": "Notities wanneer het anker houdt en opkomt",
+    "journal_anchor_help": "Met kettingteller: zodra de ketting uit blijft, met de lengte",
+    "journal_values_hint": "Welke waarden elke notitie bevat, staat in het tabblad Logboek.",
+    "journal_info": "Elke notitie in het logboek van een object bevat deze waarden zoals ze op dat moment zijn. Een waarde ouder dan \"Max. leeftijd\" ontbreekt: een motor die uit staat, stuurt niets. De plaatsen (jachthavens, baaien) komen uit het tabblad Plaatsen, anders uit het adres.",
+    "Fill in the values": "Waarden invullen",
+    "journal_presets_help": "Zoekt voor elk object met logboek de gebruikelijke datapunten: eerst de sensoren van de boot (nmea, witmotion), dan een weeradapter waar die niets sturen. Bestaande waarden blijven.",
+    "State": "Datapunt",
+    "journal_unit_help": "Leeg: de eenheid van het datapunt",
+    "Decimals": "Decimalen",
+    "Max. age (min)": "Max. leeftijd (min)"
 }

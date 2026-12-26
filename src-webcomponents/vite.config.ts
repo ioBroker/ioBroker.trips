@@ -19,7 +19,7 @@ import { COMPONENT_WORDS } from './src/wordKeys.ts';
 
 /**
  * The web components `<iob-trips-map>`, `<iob-trips-list>`, `<iob-trips-browser>`, `<iob-trips-diagnostics>`,
- * `<iob-trips-anchor>` and `<iob-trips-overview>` (which contains the map and the anchor):
+ * `<iob-trips-anchor>`, `<iob-trips-overview>` (which contains the map and the anchor) and `<iob-trips-journal>`:
  * one ES module each, `admin/webcomponents/<name>.js`, its manifest `<name>.json` and its icon `<name>.svg` next to
  * it (`common.webComponents`). Every host - vis-2, devices, Aura, admin - reads them from
  * `/adapter/trips/webcomponents/`. No module federation: the host shares nothing but the socket.
@@ -42,6 +42,7 @@ const ENTRIES: Record<ComponentName, string> = {
     'trips-diagnostics': './src/TripsDiagnostics.tsx',
     'trips-anchor': './src/TripsAnchor.tsx',
     'trips-overview': './src/TripsOverview.tsx',
+    'trips-journal': './src/TripsJournal.tsx',
 };
 
 type Dictionary = Record<string, string>;

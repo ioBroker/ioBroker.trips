@@ -1,6 +1,6 @@
 import { Adapter, type AdapterOptions } from '@iobroker/adapter-core';
-import type { TrackedObjectConfig, TripsAdapterConfig } from './types';
-import { distance, fromMs, METERS_PER_UNIT, simplify } from './lib/geo';
+import type { JournalValueConfig, SourceConfig, TrackedObjectConfig, TripsAdapterConfig } from './types';
+import { bearing, distance, fromMs, METERS_PER_UNIT, simplify } from './lib/geo';
 import { CO2_DEFAULTS, configNumber, objectSettings, type ObjectSettings } from './lib/objectSettings';
 import { findPlace, Geocoder, hasGreek, isPrivate, parsePlaces, type Place } from './lib/places';
 import { Fusion, resolveSource, SourceAssembler } from './lib/source';
@@ -31,6 +31,19 @@ import { resolveAnchorStates } from './lib/anchorStates';
 import { StateUsages } from './lib/stateUsages';
 import { WatchTrackRecorder, type WatchTrack } from './lib/watchTrack';
 import { adapterTimers, type Timers } from './lib/timers';
+import {
+    Journal,
+    journalCsv,
+    journalText,
+    journalValue,
+    journalValuesOf,
+    normalizeComment,
+    presetValues,
+    type FoundState,
+    type JournalEntry,
+    type JournalEvent,
+    type JournalTextOptions,
+} from './lib/journal';
 import {
     applyChanges,
     changesCsv,
@@ -70,6 +83,12 @@ const CHAIN_STEP_MAX = 5;
 const WATCH_RESUME_MS = 30 * 60000;
 /** A new radius of the watch goes to the messenger when it stayed this long: chain goes out meter by meter */
 const RADIUS_NOTE_MS = 30_000;
+/** The journal writes "anchored" when the chain did not change for this time: it goes out meter by meter */
+const JOURNAL_ANCHOR_MS = 120_000;
+/** A position older than this gives no speed and no course to an entry of the journal */
+const JOURNAL_FIX_AGE_MS = 5 * 60000;
+/** Meters between the last two points of the trip that give a course to an entry */
+const JOURNAL_COURSE_METERS = 10;
 
 /** current.json: the running trip, so that it survives a restart */
 interface Checkpoint {
@@ -124,6 +143,12 @@ interface ObjectRuntime {
     lastCheckpoint: number;
     /** Serializes the asynchronous work of this object (files, states) */
     queue: Promise<void>;
+    /** The journal, null if it is off for the object */
+    journal: Journal | null;
+    /** Time of the last entry of the journal: the next one underway comes `journalHours` after it */
+    journalLast: number;
+    /** Writes "anchored" once the chain stays */
+    journalAnchorTimer: ioBroker.Timeout | undefined;
 }
 
 /** A position for the diagnostics */
@@ -156,6 +181,8 @@ export class TripsAdapter extends Adapter {
     private places: Place[] = [];
     /** The foreign states the settings name, for `getStateUsages`; analyzed once */
     private stateUsages: StateUsages | null = null;
+    /** The units of the states of the journal without a unit in the settings, read once */
+    private readonly journalUnits = new Map<string, string>();
     private home: Place | null = null;
     private store!: TripStore;
     private geocoder: Geocoder | null = null;
@@ -227,6 +254,8 @@ export class TripsAdapter extends Adapter {
 
         await this.subscribeStatesAsync('*.control.*');
         await this.subscribeStatesAsync('*.watch.*');
+        await this.subscribeStatesAsync('*.journal.entry');
+        await this.subscribeStatesAsync('*.journal.comment');
         for (const field of LOGBOOK_FIELDS) {
             await this.subscribeStatesAsync(`*.lastTrip.${field}`);
         }
@@ -300,6 +329,9 @@ export class TripsAdapter extends Adapter {
             lastLive: 0,
             lastCheckpoint: Date.now(),
             queue: Promise.resolve(),
+            journal: config.journal ? new Journal(this.store, id) : null,
+            journalLast: 0,
+            journalAnchorTimer: undefined,
         };
         if (rt.meter) {
             (this.metersByState[meterStateId] ||= []).push(rt);
@@ -313,10 +345,19 @@ export class TripsAdapter extends Adapter {
                     );
                     rt.lastLive = Date.now();
                     rt.meter?.start(trip.start);
+                    const first = trip.points[0];
                     this.enqueue(rt, async () => {
                         rt.odometerStart = await this.readOdometer(rt);
                         await this.writeLive(rt);
                         await this.saveCheckpoint(rt);
+                        await this.addJournalEntry(rt, 'start', {
+                            ts: trip.start,
+                            tripStart: trip.start,
+                            lat: first?.lat,
+                            lon: first?.lon,
+                            distance: 0,
+                            duration: 0,
+                        });
                     });
                 },
                 onEnd: trip => {
@@ -356,6 +397,9 @@ export class TripsAdapter extends Adapter {
         }
         await this.writeStats(rt);
         await this.setStateAsync(`${id}.control.manualTrip`, rt.detector.manual, true);
+        if (rt.journal) {
+            rt.journalLast = (await rt.journal.last())?.ts ?? 0;
+        }
         if (config.logbook) {
             const category = await this.getStateAsync(`${id}.control.category`);
             if (!normalizeCategory(category?.val)) {
@@ -571,6 +615,10 @@ export class TripsAdapter extends Adapter {
             const holding = anchor.state.holding;
             const event = anchor.onChain(value, state.ts || Date.now(), live ? rt.detector.lastFix : null);
             this.onAnchorEvent(rt, event, { before: chain, onAnchor, holding, live });
+            if (rt.journalAnchorTimer && !event && chain !== anchor.state.chain) {
+                // more chain: "anchored" waits until it stays
+                this.planAnchorEntry(rt);
+            }
             if (chain !== anchor.state.chain || event) {
                 this.updateAnchorWatch(rt);
                 this.enqueue(rt, () => this.saveAnchor(rt));
@@ -646,6 +694,7 @@ export class TripsAdapter extends Adapter {
         if (!event || !a) {
             return;
         }
+        this.journalAnchor(rt, event, context);
         const name = rt.config.name;
         const watch = rt.watch;
         const lang = this.systemLanguage;
@@ -961,8 +1010,15 @@ export class TripsAdapter extends Adapter {
             return;
         }
         const now = Date.now();
+        const before = rt.detector.ignition;
         rt.detector.setIgnition(on, Math.min(ts, now), now);
         rt.lastLive = now;
+        // unknown before and off now says nothing
+        if (rt.journal && rt.config.journalEngine !== false && before !== on && (before !== null || on)) {
+            this.enqueue(rt, async () => {
+                await this.addJournalEntry(rt, on ? 'engineOn' : 'engineOff', { tripStart: rt.detector.trip?.start });
+            });
+        }
         if (on && rt.settings.type === 'car' && rt.watch.state.active) {
             // the owner drives away; a car moved without the ignition still gives the alarm
             this.log.info(`${rt.config.name}: watch ended by the ignition`);
@@ -1037,6 +1093,7 @@ export class TripsAdapter extends Adapter {
             if (active && now - rt.lastCheckpoint >= CHECKPOINT_MS) {
                 this.enqueue(rt, () => this.saveCheckpoint(rt));
             }
+            this.journalUnderway(rt, now);
         }
     }
 
@@ -1065,7 +1122,7 @@ export class TripsAdapter extends Adapter {
     }
 
     private async onControl(id: string, state: ioBroker.State): Promise<void> {
-        const match = id.match(/^(.+)\.(control|lastTrip|watch)\.([a-zA-Z]+)$/);
+        const match = id.match(/^(.+)\.(control|lastTrip|watch|journal)\.([a-zA-Z]+)$/);
         const rt = match ? this.runtimes[match[1]] : null;
         if (!match || !rt) {
             return;
@@ -1076,6 +1133,10 @@ export class TripsAdapter extends Adapter {
 
         if (channel === 'watch') {
             this.onWatchControl(rt, name, state, isOn);
+            return;
+        }
+        if (channel === 'journal') {
+            this.onJournalControl(rt, name, state);
             return;
         }
         if (channel === 'lastTrip') {
@@ -1232,6 +1293,9 @@ export class TripsAdapter extends Adapter {
         if (rt.config.logbook) {
             channels.logbook = 'Logbook';
         }
+        if (rt.config.journal) {
+            channels.journal = 'Journal';
+        }
         for (const [channel, name] of Object.entries(channels)) {
             await this.extendObjectAsync(`${rt.id}.${channel}`, { type: 'channel', common: { name }, native: {} });
         }
@@ -1350,6 +1414,22 @@ export class TripsAdapter extends Adapter {
                 unit: 'm',
             };
             states['anchor.gpsToBow'] = { name: 'Bow roller to GPS antenna', type: 'number', role: 'value', unit: 'm' };
+        }
+        if (rt.config.journal) {
+            states['journal.last'] = { name: 'Last entry of the journal', type: 'string', role: 'json' };
+            states['journal.lastText'] = { name: 'Last entry of the journal as text', type: 'string', role: 'text' };
+            states['journal.entry'] = {
+                name: 'Write a text: a new entry with this comment',
+                type: 'string',
+                role: 'text',
+                write: true,
+            };
+            states['journal.comment'] = {
+                name: 'Comment of the last entry',
+                type: 'string',
+                role: 'text',
+                write: true,
+            };
         }
         if (rt.config.logbook) {
             const categoryStates = { '': '---', private: 'private', business: 'business', commute: 'commute' };
@@ -2103,6 +2183,9 @@ export class TripsAdapter extends Adapter {
     ): Promise<void> {
         if (trip.distance < MIN_TRIP_DISTANCE && trip.reason !== 'manual') {
             this.log.debug(`${rt.config.name}: trip of ${Math.round(trip.distance)} m discarded`);
+            if (rt.journal && (await rt.journal.dropTrip(trip.start))) {
+                await this.writeJournalStates(rt, await rt.journal.last());
+            }
             await this.store.delete(`${rt.id}/current.json`);
             await this.writeLive(rt);
             this.autoWatch(rt, trip);
@@ -2140,6 +2223,17 @@ export class TripsAdapter extends Adapter {
         if (rt.config.logbook) {
             await this.writeLogbookFiles(rt, new Date(summary.start).getFullYear());
         }
+        const last = trip.points[trip.points.length - 1];
+        await this.addJournalEntry(rt, 'end', {
+            ts: trip.end,
+            tripStart: trip.start,
+            trip: summary.id,
+            lat: last?.lat,
+            lon: last?.lon,
+            place: summary.to,
+            distance: trip.distance,
+            duration: trip.end - trip.start,
+        });
         this.autoWatch(rt, trip);
     }
 
@@ -2163,6 +2257,344 @@ export class TripsAdapter extends Adapter {
             this.announce(rt, this.watchOnText(rt), false);
             this.enqueue(rt, () => this.writeWatch(rt, true));
         }
+    }
+
+    // ------------------------------------------------------------------ journal
+
+    /**
+     * Writes an entry of the journal: the position, the place, the speed and the values of the settings
+     *
+     * @param rt the object
+     * @param event what happened
+     * @param extra what the caller knows better than the last position: the time, the position and the place of a
+     *   trip, its distance and its duration
+     * @param extra.ts time of the entry, default now
+     * @param extra.tripStart start of the trip it belongs to
+     * @param extra.trip ID of the finished trip
+     * @param extra.lat latitude, default the last position
+     * @param extra.lon longitude, default the last position
+     * @param extra.place name of the place, default the place of the settings or the address of the position
+     * @param extra.distance meters of the trip, default the running trip so far
+     * @param extra.duration ms of the trip, default the running trip so far
+     * @param extra.comment the comment
+     */
+    private async addJournalEntry(
+        rt: ObjectRuntime,
+        event: JournalEvent,
+        extra: {
+            ts?: number;
+            tripStart?: number;
+            trip?: string;
+            lat?: number;
+            lon?: number;
+            place?: string;
+            distance?: number;
+            duration?: number;
+            comment?: unknown;
+        } = {},
+    ): Promise<JournalEntry | null> {
+        const journal = rt.journal;
+        if (!journal || this.unloading) {
+            return null;
+        }
+        const now = Date.now();
+        const ts = extra.ts ?? now;
+        const lastFix = rt.detector.lastFix;
+        const fix = lastFix && now - lastFix.ts < JOURNAL_FIX_AGE_MS ? lastFix : null;
+        const lat = extra.lat ?? fix?.lat;
+        const lon = extra.lon ?? fix?.lon;
+        const trip = rt.detector.trip;
+        const entry: Omit<JournalEntry, 'id'> = { ts, event, values: [] };
+        if (extra.tripStart !== undefined) {
+            entry.tripStart = extra.tripStart;
+        }
+        if (extra.trip) {
+            entry.trip = extra.trip;
+        }
+        if (lat !== undefined && lon !== undefined) {
+            // inside a privacy zone only its name
+            if (!isPrivate(this.places, lat, lon)) {
+                entry.lat = round(lat, 6);
+                entry.lon = round(lon, 6);
+            }
+            const place = extra.place || (await this.placeName(lat, lon));
+            if (place) {
+                entry.place = place;
+            }
+        } else if (extra.place) {
+            entry.place = extra.place;
+        }
+        if (fix && event !== 'end' && event !== 'anchor') {
+            if (typeof fix.speed === 'number') {
+                entry.speed = round(fromMs(fix.speed, rt.settings.speedUnit), 1);
+            }
+            const points = trip?.points ?? [];
+            const a = points[points.length - 2];
+            const b = points[points.length - 1];
+            if (a && b && distance(a.lat, a.lon, b.lat, b.lon) >= JOURNAL_COURSE_METERS) {
+                entry.course = Math.round(bearing(a, b)) % 360;
+            }
+        }
+        const meters = extra.distance ?? trip?.distance;
+        if (meters !== undefined) {
+            entry.distance = round(meters / METERS_PER_UNIT[rt.settings.unit], 1);
+        }
+        const duration = extra.duration ?? (trip ? now - trip.start : undefined);
+        if (duration !== undefined) {
+            entry.duration = Math.max(0, Math.round(duration / 1000) * 1000);
+        }
+        const engine = rt.detector.ignition;
+        if (engine !== null) {
+            entry.engine = engine;
+        }
+        const odometer = await this.readOdometer(rt);
+        if (odometer !== null) {
+            entry.odometer = round(odometer, 1);
+        }
+        const chain = rt.anchor?.state.chain;
+        if (typeof chain === 'number' && (chain > 0 || event === 'anchor' || event === 'anchorUp')) {
+            entry.chain = round(chain, 1);
+        }
+        for (const value of journalValuesOf(this.config.journalValues, rt.config.name.trim())) {
+            const stateId = value.stateId.trim();
+            let state: ioBroker.State | null | undefined = null;
+            try {
+                state = await this.getForeignStateAsync(stateId);
+            } catch (e) {
+                this.log.debug(`${rt.config.name}: cannot read ${stateId} for the journal: ${e.message}`);
+            }
+            const val = journalValue(state, value, now);
+            if (val === null) {
+                continue;
+            }
+            const unit = value.unit?.trim() || (await this.journalUnit(stateId));
+            entry.values.push(
+                unit ? { name: value.name.trim(), value: val, unit } : { name: value.name.trim(), value: val },
+            );
+        }
+        const comment = normalizeComment(extra.comment);
+        if (comment) {
+            entry.comment = comment;
+        }
+        const added = await journal.add(entry);
+        rt.journalLast = Math.max(rt.journalLast, ts);
+        this.log.info(`${rt.config.name}: journal - ${journalText(added, this.journalOptions(rt))}`);
+        await this.writeJournalStates(rt, await journal.last());
+        return added;
+    }
+
+    /** The unit of a state of the journal whose settings name none, read once */
+    private async journalUnit(stateId: string): Promise<string> {
+        const known = this.journalUnits.get(stateId);
+        if (known !== undefined) {
+            return known;
+        }
+        let unit = '';
+        try {
+            unit = (await this.getForeignObjectAsync(stateId))?.common?.unit || '';
+        } catch {
+            // no object: no unit
+        }
+        this.journalUnits.set(stateId, unit);
+        return unit;
+    }
+
+    /** `journal.last`, `journal.lastText` and `journal.comment`: the newest entry */
+    private async writeJournalStates(rt: ObjectRuntime, entry: JournalEntry | null): Promise<void> {
+        await this.setStateChangedAsync(`${rt.id}.journal.last`, entry ? JSON.stringify(entry) : '', true);
+        await this.setStateChangedAsync(
+            `${rt.id}.journal.lastText`,
+            entry ? journalText(entry, this.journalOptions(rt)) : '',
+            true,
+        );
+        await this.setStateAsync(`${rt.id}.journal.comment`, entry?.comment ?? '', true);
+    }
+
+    private journalOptions(rt: ObjectRuntime): JournalTextOptions {
+        return {
+            lang: this.systemLanguage,
+            distanceUnit: rt.settings.unit,
+            speedUnit: rt.settings.speedUnit,
+            formatNumber: (value, digits) => this.formatNumber(value, digits),
+        };
+    }
+
+    /**
+     * An entry every `journalHours` underway, counted from the last entry: an entry of the engine is one too
+     *
+     * @param rt the object
+     * @param now the time
+     */
+    private journalUnderway(rt: ObjectRuntime, now: number): void {
+        const trip = rt.detector.trip;
+        if (!rt.journal || !trip) {
+            return;
+        }
+        const hours = configNumber(rt.config.journalHours, 1);
+        if (hours <= 0 || now - Math.max(rt.journalLast, trip.start) < hours * 3600000) {
+            return;
+        }
+        rt.journalLast = now;
+        this.enqueue(rt, async () => {
+            await this.addJournalEntry(rt, 'hourly', { tripStart: trip.start });
+        });
+    }
+
+    /**
+     * The journal at the anchor: "anchored" when the chain stays (it goes out meter by meter), with the chain then;
+     * "anchor up" when it comes up. Down and up again before "anchored" was written leaves nothing, and a chain
+     * counter that falls by many meters at once (a reset) is no "anchor up".
+     *
+     * @param rt the object
+     * @param event what the chain counter says
+     * @param context the chain before, a change now (not the value read at the start)
+     * @param context.before meters of chain before
+     * @param context.live a change now
+     */
+    private journalAnchor(
+        rt: ObjectRuntime,
+        event: AnchorEvent,
+        context: { before: number | null; live: boolean },
+    ): void {
+        if (!rt.journal || rt.config.journalAnchor === false || !context.live || !event) {
+            return;
+        }
+        const a = rt.anchor?.state;
+        if (event === 'bottom' || (event === 'dropped' && a?.depth === null)) {
+            this.planAnchorEntry(rt);
+            return;
+        }
+        if (rt.journalAnchorTimer) {
+            // lifted or up before it held
+            this.clearTimeout(rt.journalAnchorTimer);
+            rt.journalAnchorTimer = undefined;
+            return;
+        }
+        if (event === 'up') {
+            const step = context.before !== null && typeof a?.chain === 'number' ? context.before - a.chain : Infinity;
+            if (step <= CHAIN_STEP_MAX) {
+                this.enqueue(rt, async () => {
+                    await this.addJournalEntry(rt, 'anchorUp', { tripStart: rt.detector.trip?.start });
+                });
+            }
+        }
+    }
+
+    /** "anchored" when the chain did not change for a while */
+    private planAnchorEntry(rt: ObjectRuntime): void {
+        if (rt.journalAnchorTimer) {
+            this.clearTimeout(rt.journalAnchorTimer);
+        }
+        rt.journalAnchorTimer = this.setTimeout(() => {
+            rt.journalAnchorTimer = undefined;
+            if (rt.anchor?.down) {
+                this.enqueue(rt, async () => {
+                    await this.addJournalEntry(rt, 'anchor', { tripStart: rt.detector.trip?.start });
+                });
+            }
+        }, JOURNAL_ANCHOR_MS);
+    }
+
+    /**
+     * `journal.entry`: a new entry with this comment; `journal.comment`: the comment of the newest entry
+     *
+     * @param rt the object
+     * @param name the state
+     * @param state its value
+     */
+    private onJournalControl(rt: ObjectRuntime, name: string, state: ioBroker.State): void {
+        const journal = rt.journal;
+        if (!journal) {
+            return;
+        }
+        if (name === 'entry') {
+            this.enqueue(rt, async () => {
+                await this.addJournalEntry(rt, 'manual', { tripStart: rt.detector.trip?.start, comment: state.val });
+                await this.setStateAsync(`${rt.id}.journal.entry`, '', true);
+            });
+        } else if (name === 'comment') {
+            this.enqueue(rt, async () => {
+                const last = await journal.last();
+                if (last) {
+                    await this.commentJournalEntry(rt, last.id, state.val, 'state');
+                } else {
+                    await this.setStateAsync(`${rt.id}.journal.comment`, '', true);
+                }
+            });
+        }
+    }
+
+    /**
+     * Changes the comment of an entry; the one before is kept in the entry
+     *
+     * @param rt the object
+     * @param id the entry
+     * @param comment the new comment, empty removes it
+     * @param source who changed it
+     */
+    private async commentJournalEntry(
+        rt: ObjectRuntime,
+        id: string,
+        comment: unknown,
+        source: string,
+    ): Promise<JournalEntry | null> {
+        if (!rt.journal) {
+            return null;
+        }
+        const entry = await rt.journal.comment(id, comment, Date.now(), source);
+        if (entry) {
+            const last = await rt.journal.last();
+            if (last?.id === entry.id) {
+                await this.writeJournalStates(rt, last);
+            }
+        }
+        return entry;
+    }
+
+    /**
+     * The button in the settings: the values the presets find for each object of the form whose journal is on,
+     * added to the values of the form. A state an object has already is not added again.
+     *
+     * @param msg `{ objects, sources, values }` of the form
+     */
+    private async journalPresets(msg: Record<string, any>): Promise<JournalValueConfig[]> {
+        const values: JournalValueConfig[] = (Array.isArray(msg.values) ? msg.values : this.config.journalValues || [])
+            .filter(Boolean)
+            .slice();
+        const objects: TrackedObjectConfig[] = Array.isArray(msg.objects) ? msg.objects : this.config.objects || [];
+        const sources: SourceConfig[] = Array.isArray(msg.sources) ? msg.sources : this.config.sources || [];
+        const withJournal = objects.filter(obj => obj?.name?.trim() && obj.journal);
+        if (!withJournal.length) {
+            throw new Error(text(this.systemLanguage, 'journalNoObject'));
+        }
+        const cache = new Map<string, FoundState[]>();
+        const find = async (pattern: string): Promise<FoundState[]> => {
+            let found = cache.get(pattern);
+            if (!found) {
+                found = [];
+                const objs = await this.getForeignObjectsAsync(pattern, 'state');
+                for (const [id, obj] of Object.entries(objs || {})) {
+                    const state = await this.getForeignStateAsync(id);
+                    found.push({ id, unit: obj?.common?.unit, ts: state?.ts || 0 });
+                }
+                cache.set(pattern, found);
+            }
+            return found;
+        };
+        for (const obj of withJournal) {
+            const name = obj.name.trim();
+            const nmea =
+                sources
+                    .find(source => source?.object?.trim() === name && source.type === 'nmea' && source.enabled)
+                    ?.baseId?.trim() || '';
+            const known = new Set(values.filter(v => v.object?.trim() === name).map(v => v.stateId?.trim()));
+            for (const value of await presetValues(obj.type || 'other', find, nmea, this.systemLanguage)) {
+                if (!known.has(value.stateId)) {
+                    values.push({ object: name, ...value });
+                }
+            }
+        }
+        return values;
     }
 
     // ------------------------------------------------------------------ logbook
@@ -2395,6 +2827,16 @@ export class TripsAdapter extends Adapter {
                 if (years.size) {
                     this.log.info(`${rt.config.name}: tracks older than ${days} days deleted`);
                 }
+                if (rt.journal) {
+                    const last = new Date(limit).getFullYear();
+                    const count = await rt.journal.forgetPositions(
+                        limit,
+                        Array.from({ length: 6 }, (_, i) => last - i),
+                    );
+                    if (count) {
+                        this.log.info(`${rt.config.name}: positions of ${count} journal entries deleted`);
+                    }
+                }
             });
         }
     }
@@ -2493,6 +2935,7 @@ export class TripsAdapter extends Adapter {
                             : null,
                     currency: this.config.currency || '€',
                     active: !!rt.detector.trip,
+                    journal: !!rt.journal,
                 }));
 
             case 'getWatchTrack': {
@@ -2593,6 +3036,66 @@ export class TripsAdapter extends Adapter {
                 return (await this.store.readJson<TripChange[]>(`${rt.id}/changes-${year}.json`)) || [];
             }
 
+            case 'getJournal': {
+                // { object, year? | from?, to?, limit? } → entries, newest first
+                const rt = this.findRuntime(msg.object);
+                if (!rt?.journal) {
+                    return { error: rt ? `${rt.config.name} keeps no journal` : `Unknown object "${msg.object}"` };
+                }
+                const range =
+                    msg.year === undefined && msg.from === undefined
+                        ? { from: 0, to: configNumber(msg.to, Infinity) }
+                        : this.yearRange(msg);
+                const journal = rt.journal;
+                const entries = await this.queued(rt, () => journal.list(range.from, range.to));
+                const limit = configNumber(msg.limit, 0);
+                return limit > 0 ? entries.slice(0, limit) : entries;
+            }
+
+            case 'addJournalEntry': {
+                // { object, comment? }: an entry by hand, here and now
+                const rt = this.findRuntime(msg.object);
+                if (!rt?.journal) {
+                    return { error: rt ? `${rt.config.name} keeps no journal` : `Unknown object "${msg.object}"` };
+                }
+                const entry = await this.queued(rt, () =>
+                    this.addJournalEntry(rt, 'manual', {
+                        tripStart: rt.detector.trip?.start,
+                        comment: msg.comment,
+                    }),
+                );
+                return { result: entry };
+            }
+
+            case 'updateJournalEntry': {
+                // { object, id, comment }
+                const rt = this.findRuntime(msg.object);
+                if (!rt?.journal) {
+                    return { error: rt ? `${rt.config.name} keeps no journal` : `Unknown object "${msg.object}"` };
+                }
+                const id = typeof msg.id === 'string' ? msg.id : '';
+                const entry = await this.queued(rt, () =>
+                    this.commentJournalEntry(rt, id, msg.comment, from.replace(/^system\.adapter\./, '')),
+                );
+                return entry ? { result: entry } : { error: 'Unknown entry' };
+            }
+
+            case 'exportJournal': {
+                // { object, year? | from?, to? } → CSV, oldest first
+                const rt = this.findRuntime(msg.object);
+                if (!rt?.journal) {
+                    return { error: rt ? `${rt.config.name} keeps no journal` : `Unknown object "${msg.object}"` };
+                }
+                const range = this.yearRange(msg);
+                const journal = rt.journal;
+                const entries = await this.queued(rt, () => journal.list(range.from, range.to));
+                return { result: journalCsv(entries.reverse(), this.journalOptions(rt)) };
+            }
+
+            case 'journalPresets':
+                // the button in the settings: { objects, sources, values } of the form → { native: { journalValues } }
+                return { native: { journalValues: await this.journalPresets(msg) } };
+
             case 'endTrip': {
                 const rt = this.findRuntime(msg.object);
                 if (!rt) {
@@ -2623,6 +3126,9 @@ export class TripsAdapter extends Adapter {
             for (const rt of runtimes) {
                 rt.sources.forEach(source => source.destroy());
                 this.stopWatchTimers(rt);
+                if (rt.journalAnchorTimer) {
+                    this.clearTimeout(rt.journalAnchorTimer);
+                }
             }
             // keep the running trips, but do not block the shutdown for long
             await Promise.race([

@@ -7,7 +7,13 @@
 
 /** Name of a component: the mode of its build and the base name of its files */
 export type ComponentName =
-    'trips-map' | 'trips-list' | 'trips-browser' | 'trips-diagnostics' | 'trips-anchor' | 'trips-overview';
+    | 'trips-map'
+    | 'trips-list'
+    | 'trips-browser'
+    | 'trips-diagnostics'
+    | 'trips-anchor'
+    | 'trips-overview'
+    | 'trips-journal';
 
 export const COMPONENT_NAMES: ComponentName[] = [
     'trips-map',
@@ -16,6 +22,7 @@ export const COMPONENT_NAMES: ComponentName[] = [
     'trips-diagnostics',
     'trips-anchor',
     'trips-overview',
+    'trips-journal',
 ];
 
 /*
@@ -47,6 +54,9 @@ export const ANCHOR_TAG = 'iob-trips-anchor';
 /** `<iob-trips-overview>`: the running or last trip of each object, and its watch while it is armed */
 export const OVERVIEW_TAG = 'iob-trips-overview';
 
+/** `<iob-trips-journal>`: the journal of one object, with comments, new entries and the export as CSV */
+export const JOURNAL_TAG = 'iob-trips-journal';
+
 /** The tag of each component */
 export const TAGS: Record<ComponentName, string> = {
     'trips-map': MAP_TAG,
@@ -55,6 +65,7 @@ export const TAGS: Record<ComponentName, string> = {
     'trips-diagnostics': DIAGNOSTICS_TAG,
     'trips-anchor': ANCHOR_TAG,
     'trips-overview': OVERVIEW_TAG,
+    'trips-journal': JOURNAL_TAG,
 };
 
 /** The built module, next to its manifest */
@@ -124,6 +135,13 @@ export type BrowserSettings = {
     object?: string;
     tileUrl?: string;
     attribution?: string;
+};
+
+/** The values of the settings of `<iob-trips-journal>` */
+export type JournalSettings = {
+    instance?: string;
+    /** Empty: the element offers the objects of the instance that keep a journal and remembers the choice */
+    object?: string;
 };
 
 /** The values of the settings of `<iob-trips-diagnostics>` */

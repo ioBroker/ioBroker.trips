@@ -27,6 +27,41 @@ export interface TripObject {
     currency: string;
     /** A trip is running */
     active: boolean;
+    /** It keeps a journal (`getJournal`) */
+    journal?: boolean;
+}
+
+/** What made an entry of the journal */
+export type JournalEvent = 'start' | 'end' | 'hourly' | 'engineOn' | 'engineOff' | 'anchor' | 'anchorUp' | 'manual';
+
+/** An entry of the journal, as the adapter sends it (`getJournal`) */
+export interface JournalEntry {
+    /** `YYYYMMDD-HHMMSS` */
+    id: string;
+    ts: number;
+    event: JournalEvent;
+    tripStart?: number;
+    trip?: string;
+    /** Missing inside a privacy zone and after the retention */
+    lat?: number;
+    lon?: number;
+    place?: string;
+    /** In the speed unit of the object */
+    speed?: number;
+    /** Degrees */
+    course?: number;
+    /** In the distance unit of the object */
+    distance?: number;
+    /** Ms */
+    duration?: number;
+    engine?: boolean;
+    odometer?: number;
+    /** Meters of chain out */
+    chain?: number;
+    values: { name: string; value: number | string | boolean; unit?: string }[];
+    comment?: string;
+    /** The comments before, oldest first */
+    edits?: { ts: number; comment: string | null; source: string }[];
 }
 
 /** A stop inside a trip; no coordinates after the retention or inside a privacy zone */
@@ -181,6 +216,79 @@ export async function loadTrips(
         to === undefined ? { object, limit } : { object, limit, to },
     );
     return Array.isArray(answer) ? (answer as TripSummary[]) : [];
+}
+
+/**
+ * The entries of the journal of one year, newest first
+ *
+ * @param socket the connection of the host
+ * @param instance e.g. `trips.0`
+ * @param object the ID of the object
+ * @param year the year
+ */
+export async function loadJournal(
+    socket: WebComponentSocket,
+    instance: string,
+    object: string,
+    year: number,
+): Promise<JournalEntry[]> {
+    const answer = await ask<unknown>(socket, instance, 'getJournal', { object, year });
+    return Array.isArray(answer) ? (answer as JournalEntry[]) : [];
+}
+
+/**
+ * A new entry, here and now
+ *
+ * @param socket the connection of the host
+ * @param instance e.g. `trips.0`
+ * @param object the ID of the object
+ * @param comment its comment, may be empty
+ */
+export async function addJournalEntry(
+    socket: WebComponentSocket,
+    instance: string,
+    object: string,
+    comment: string,
+): Promise<void> {
+    await ask<unknown>(socket, instance, 'addJournalEntry', { object, comment });
+}
+
+/**
+ * Changes the comment of an entry; the adapter keeps the one before
+ *
+ * @param socket the connection of the host
+ * @param instance e.g. `trips.0`
+ * @param object the ID of the object
+ * @param id the entry
+ * @param comment the new comment, empty removes it
+ */
+export async function updateJournalEntry(
+    socket: WebComponentSocket,
+    instance: string,
+    object: string,
+    id: string,
+    comment: string,
+): Promise<JournalEntry> {
+    const answer = await ask<{ result: JournalEntry }>(socket, instance, 'updateJournalEntry', { object, id, comment });
+    return answer.result;
+}
+
+/**
+ * The journal of a year as CSV
+ *
+ * @param socket the connection of the host
+ * @param instance e.g. `trips.0`
+ * @param object the ID of the object
+ * @param year the year
+ */
+export async function exportJournal(
+    socket: WebComponentSocket,
+    instance: string,
+    object: string,
+    year: number,
+): Promise<string> {
+    const answer = await ask<{ result: string }>(socket, instance, 'exportJournal', { object, year });
+    return String(answer?.result ?? '');
 }
 
 /**

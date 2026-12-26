@@ -166,5 +166,22 @@
     "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100, geschrieben als Lautstärke;Text (sayit, alexa2). Leer: die Lautstärke des Geräts",
     "Repeat the alarm every": "Alarm wiederholen alle",
     "Until it is acknowledged (watch.acknowledge) or the watch ends. 0 = once": "Bis er quittiert ist (watch.acknowledge) oder die Wache endet. 0 = einmal",
-    "s": "s"
+    "s": "s",
+    "Journal": "Logbuch",
+    "Keep a journal": "Logbuch führen",
+    "journal_help": "Ein Eintrag bei der Abfahrt, bei der Ankunft, unterwegs, wenn der Motor an- oder ausgeht und vor Anker, jeweils mit Position, Ort, Geschwindigkeit und den Werten aus dem Reiter Logbuch. Zu jedem Eintrag lässt sich ein Kommentar schreiben, auch später; jede Änderung bleibt erhalten. Export als CSV",
+    "Entry underway every": "Eintrag unterwegs alle",
+    "journal_hours_help": "0: keiner. Standard: 1",
+    "Entries when the engine starts and stops": "Einträge, wenn der Motor an- und ausgeht",
+    "journal_engine_help": "Braucht eine Quelle mit Zündung oder Motordrehzahl (nmea: setzt sie selbst)",
+    "Entries when the anchor holds and comes up": "Einträge, wenn der Anker hält und hochkommt",
+    "journal_anchor_help": "Mit Kettenzähler: sobald die Kette draußen bleibt, mit ihrer Länge",
+    "journal_values_hint": "Welche Werte jeder Eintrag enthält, steht im Reiter Logbuch.",
+    "journal_info": "Jeder Logbucheintrag eines Objekts enthält diese Werte, so wie sie im Moment des Eintrags sind. Ein Wert, der älter als \"Max. Alter\" ist, fehlt: Ein Motor, der aus ist, sendet nichts. Die Orte (Marinas, Buchten) kommen aus dem Reiter Orte, sonst aus der Adresse.",
+    "Fill in the values": "Werte eintragen",
+    "journal_presets_help": "Sucht für jedes Objekt mit Logbuch die üblichen Datenpunkte: zuerst die Sensoren des Bootes (nmea, witmotion), dann einen Wetteradapter, wo sie nichts senden. Vorhandene Werte bleiben.",
+    "State": "Datenpunkt",
+    "journal_unit_help": "Leer: die Einheit des Datenpunkts",
+    "Decimals": "Nachkommastellen",
+    "Max. age (min)": "Max. Alter (min)"
 }

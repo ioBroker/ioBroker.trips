@@ -166,5 +166,22 @@
     "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100, escrito como volume;texto (sayit, alexa2). Vazio: o volume do dispositivo",
     "Repeat the alarm every": "Repetir o alarme a cada",
     "Until it is acknowledged (watch.acknowledge) or the watch ends. 0 = once": "Até ser confirmado (watch.acknowledge) ou a vigia terminar. 0 = uma vez",
-    "s": "s"
+    "s": "s",
+    "Journal": "Diário de viagem",
+    "Keep a journal": "Manter um diário de viagem",
+    "journal_help": "Um registo na partida, na chegada, em viagem, quando o motor liga ou desliga e no fundeadouro, cada um com a posição, o local, a velocidade e os valores do separador Diário de viagem. Pode escrever um comentário em cada registo, também mais tarde; cada alteração é guardada. Exportação em CSV",
+    "Entry underway every": "Registo em viagem a cada",
+    "journal_hours_help": "0: nenhum. Predefinição: 1",
+    "Entries when the engine starts and stops": "Registos quando o motor liga e desliga",
+    "journal_engine_help": "Precisa de uma fonte com ignição ou rotação do motor (nmea: definida automaticamente)",
+    "Entries when the anchor holds and comes up": "Registos quando a âncora prende e quando sobe",
+    "journal_anchor_help": "Com contador de corrente: quando a corrente fica fora, com o seu comprimento",
+    "journal_values_hint": "Os valores de cada registo definem-se no separador Diário de viagem.",
+    "journal_info": "Cada registo do diário de um objeto guarda estes valores tal como estão no momento do registo. Um valor mais antigo do que \"Idade máx.\" fica de fora: um motor desligado não envia nada. Os locais (marinas, baías) vêm do separador Lugares, senão do endereço.",
+    "Fill in the values": "Preencher os valores",
+    "journal_presets_help": "Procura os estados habituais de cada objeto com diário ativo: primeiro os sensores do barco (nmea, witmotion), depois um adaptador meteorológico onde eles não enviam nada. Os valores existentes ficam.",
+    "State": "Estado",
+    "journal_unit_help": "Vazio: a unidade do estado",
+    "Decimals": "Casas decimais",
+    "Max. age (min)": "Idade máx. (min)"
 }

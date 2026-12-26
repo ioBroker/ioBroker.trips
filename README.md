@@ -116,6 +116,9 @@ For every object `trips.0.<name>`:
 | `control.category`, `.purpose`, `.partner`, `.driver` | logbook: for the running or the next trip, see below |
 | `lastTrip.category`, `.purpose`, `.partner`, `.driver` | logbook: writable, changes the last trip (recorded) |
 | `logbook.csv`, `logbook.changes`  | paths of the logbook of this year and its changes as CSV        |
+| `journal.last`, `journal.lastText` | journal: the last entry as JSON and as one line of text, see below |
+| `journal.entry`                   | journal: write a text to make an entry by hand with this comment |
+| `journal.comment`                 | journal: the comment of the last entry, writable                |
 
 A trip belongs to the period in which it started. Weeks start on Monday.
 
@@ -208,6 +211,38 @@ a driver:
 Whether this logbook is accepted by a tax office depends on the country. In Germany, a logbook must be kept promptly
 and changes must be visible: the change log provides that, the prompt entry is up to you.
 
+## Journal
+
+With `Keep a journal` (settings of the object) the adapter writes a journal, for a boat what a skipper writes into
+the deck log. Each entry holds the time, the event, the position, the place, the speed and course, the distance and
+the time of the trip so far, the engine (on/off), the odometer, the chain out and the values of the states chosen
+for the object, e.g. air pressure, weather, wind, gusts, wind direction, waves, air and water temperature, depth,
+engine temperature, engine hours, RPM and battery.
+
+Entries are made:
+
+- at the departure and the arrival of each trip (the arrival with the distance and the duration),
+- every hour underway (setting `Entry underway every`, counted from the last entry),
+- when the engine starts and stops (from the ignition/engine of the source),
+- boats: 2 minutes after the anchor holds, with the chain out (a change of the chain starts the 2 minutes again),
+  and when it is up,
+- by hand: the button "New entry" on the page **Journal**, the state `journal.entry` or the message
+  `addJournalEntry`.
+
+Every entry can get a comment (the page, `journal.comment` for the last one, the message `updateJournalEntry`). A
+changed or removed comment keeps the earlier one in the entry. The automatic entries of a trip that turns out too
+short to count are removed again, those with a comment stay.
+
+The values come from the table **Journal** of the settings: object, name, state, unit, decimals and the max. age in
+minutes (an older value is left out, empty: any age). The button **Fill in the values** looks up the states of the
+installed adapters for each object with a journal, by its type: for boats nmea first, then witmotion,
+open-meteo-weather, openweathermap and daswetter; for cars and persons the weather and the temperature. Values that
+are in the table already stay as they are.
+
+The entries are kept for 10 years in `<name>/journal-<year>.json`; the positions of the entries are deleted with the
+tracks after the time set for the tracks. The page **Journal** shows them by day and exports a year as CSV
+(`;` separated, UTF-8 with BOM for Excel, one column per value).
+
 ## Files
 
 The trips are stored in the file storage of the instance, not in states:
@@ -217,6 +252,7 @@ The trips are stored in the file storage of the instance, not in states:
 - `trips.0/<name>/current.json` - the running trip, so it survives a restart of the adapter
 - `trips.0/<name>/changes-<year>.json` - the changes of the logbook
 - `trips.0/<name>/logbook-<year>.csv` and `logbook-<year>-changes.csv` - the logbook as CSV
+- `trips.0/<name>/journal-<year>.json` - the entries of the journal
 
 ## Messages
 
@@ -242,6 +278,15 @@ sendTo('trips.0', 'exportLogbook', { object: 'Car', year: 2026, changes: true },
 // the changes as JSON
 sendTo('trips.0', 'getChanges', { object: 'Car', year: 2026 }, changes => console.log(changes));
 
+// journal: the entries of a year (or from/to), newest first
+sendTo('trips.0', 'getJournal', { object: 'Boat', year: 2026 }, entries => console.log(entries));
+// journal: an entry by hand, with a comment
+sendTo('trips.0', 'addJournalEntry', { object: 'Boat', comment: 'Reefed, wind 6' }, res => console.log(res.result));
+// journal: change the comment of an entry (the earlier one stays in the entry)
+sendTo('trips.0', 'updateJournalEntry', { object: 'Boat', id: '20261123-081500', comment: 'Sandy ground' }, res => console.log(res.result));
+// journal of a year as CSV
+sendTo('trips.0', 'exportJournal', { object: 'Boat', year: 2026 }, res => console.log(res.result));
+
 // the foreign states of the settings (admin asks it for its object browser)
 sendTo('trips.0', 'getStateUsages', { lang: 'en', ids: ['nmea.0.waterDepth.waterDepthTrue'] }, res => console.log(res.usages));
 ```
@@ -261,6 +306,8 @@ The summaries (`getTrips`, `lastTrip.json`, the files) are always in meters, sec
 The adapter adds the tab **Trips** to admin (from admin 8.3.11):
 
 - **Trips**: the list of the trips with a map of the selected one, the running trip on top, live.
+- **Journal**: the entries of the journal by day, newest first, with their values; a new entry with a comment, the
+  comments of the entries and the export of a year as CSV.
 - **Diagnostics**: per object which states each source reads, their values and ages, which source is used now and
   what happened to the positions (used, from a source with a worse priority, too inaccurate, outliers, ...), where
   the ignition/engine comes from, the state of the detection and of the running trip, the watch, the consumption and
@@ -285,8 +332,9 @@ comes from the host, Leaflet is included.
 - **Overview** (`<iob-trips-overview>`): for each object (or the one of the settings) the trip map with the running or
   the last trip, and beside it the anchor watch while it is armed or its alarm is on; without a watch the map takes
   the whole width, narrow the watch is below the map.
-- **Overview**, **trip browser** and **diagnostics** (`<iob-trips-overview>`, `<iob-trips-browser>`,
-  `<iob-trips-diagnostics>`): the three pages of the admin tab, usable in vis as well.
+- **Journal** (`<iob-trips-journal>`): the journal of an object, see [Journal](#journal).
+- **Overview**, **trip browser**, **journal** and **diagnostics** (`<iob-trips-overview>`, `<iob-trips-browser>`,
+  `<iob-trips-journal>`, `<iob-trips-diagnostics>`): the pages of the admin tab, usable in vis as well.
 
 A small trip map or anchor watch - a tile in devices, a widget in vis - opens large in a dialog of the host on a
 click on the map (not after dragging it); setting `openLarge`.
@@ -336,7 +384,7 @@ understand; the end of the alarm is spoken with the volume of the device.
 ## Todo
 
 - Widgets: calendar heatmap, statistics tiles; editing the logbook in the trip list
-- Boats: automatic hourly logbook (position, SOG, COG, wind, pressure), polar diagram
+- Boats: polar diagram
 - Fuel log: refuellings from the level jumps, real consumption between two refuellings
 - Admin tab: merge, split and rename trips
 
@@ -345,6 +393,9 @@ understand; the end of the alarm is spoken with the volume of the device.
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (@GermanBluefox) journal: entries at the departure, the arrival, every hour underway, when the engine starts and stops and at the anchor, with the position, the place, the chain and the values of chosen states (presets for boats, cars and persons); comments, entries by hand, the page "Journal" in the tab and as widget, export as CSV
+
 ### 0.0.9 (2026-12-13)
 * (@GermanBluefox) admin shows which states the instance uses (message `getStateUsages`): the states of the sources (after their presets), of the consumption, the price and the odometer, of the anchor watch and of the speech output
 

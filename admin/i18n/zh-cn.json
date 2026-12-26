@@ -166,5 +166,22 @@
     "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100，写为 音量;文本（sayit、alexa2）。留空：设备音量",
     "Repeat the alarm every": "警报重复间隔",
     "Until it is acknowledged (watch.acknowledge) or the watch ends. 0 = once": "直到确认（watch.acknowledge）或值守结束。0 = 一次",
-    "s": "秒"
+    "s": "秒",
+    "Journal": "日志",
+    "Keep a journal": "记录日志",
+    "journal_help": "在出发、到达、途中、发动机启动或关闭以及抛锚时各记录一条，每条包含位置、地点、速度以及“日志”选项卡中的数值。每条记录都可以添加备注，之后也可以；每次修改都会保留。可导出为 CSV",
+    "Entry underway every": "途中每隔",
+    "journal_hours_help": "0：不记录。默认：1",
+    "Entries when the engine starts and stops": "发动机启动和关闭时记录",
+    "journal_engine_help": "需要带点火或发动机转速的数据源（nmea：自动设置）",
+    "Entries when the anchor holds and comes up": "锚抓牢和起锚时记录",
+    "journal_anchor_help": "有锚链计数器时：锚链放出不再变化后记录，含锚链长度",
+    "journal_values_hint": "每条记录包含哪些数值，请在“日志”选项卡中设置。",
+    "journal_info": "对象的每条日志记录都会保存这些数值在记录时刻的值。早于“最长时效”的数值会被略去：关闭的发动机不发送任何数据。地点（码头、海湾）来自“地点”选项卡，否则来自地址。",
+    "Fill in the values": "填入数值",
+    "journal_presets_help": "为每个开启日志的对象查找常用状态：先找船上的传感器（nmea、witmotion），它们无数据时再找天气适配器。已有的数值保持不变。",
+    "State": "状态",
+    "journal_unit_help": "留空：使用状态的单位",
+    "Decimals": "小数位",
+    "Max. age (min)": "最长时效（分钟）"
 }

@@ -166,5 +166,22 @@
     "1 - 100, written as volume;text (sayit, alexa2). Empty: the volume of the device": "1 - 100, zapisywane jako głośność;tekst (sayit, alexa2). Puste: głośność urządzenia",
     "Repeat the alarm every": "Powtarzaj alarm co",
     "Until it is acknowledged (watch.acknowledge) or the watch ends. 0 = once": "Do potwierdzenia (watch.acknowledge) lub końca wachty. 0 = raz",
-    "s": "s"
+    "s": "s",
+    "Journal": "Dziennik",
+    "Keep a journal": "Prowadź dziennik",
+    "journal_help": "Wpis przy wyjeździe, przy przyjeździe, w drodze, gdy silnik się włącza lub wyłącza oraz na kotwicy, każdy z pozycją, miejscem, prędkością i wartościami z zakładki Dziennik. Do każdego wpisu można dodać komentarz, także później; każda zmiana jest zachowywana. Eksport do CSV",
+    "Entry underway every": "Wpis w drodze co",
+    "journal_hours_help": "0: brak. Domyślnie: 1",
+    "Entries when the engine starts and stops": "Wpisy przy włączeniu i wyłączeniu silnika",
+    "journal_engine_help": "Wymaga źródła z zapłonem lub obrotami silnika (nmea: ustawia samo)",
+    "Entries when the anchor holds and comes up": "Wpisy, gdy kotwica trzyma i gdy jest podniesiona",
+    "journal_anchor_help": "Z licznikiem łańcucha: gdy łańcuch zostaje wydany, z jego długością",
+    "journal_values_hint": "Wartości każdego wpisu ustawia się w zakładce Dziennik.",
+    "journal_info": "Każdy wpis dziennika obiektu zawiera te wartości w chwili wpisu. Wartość starsza niż \"Maks. wiek\" jest pomijana: wyłączony silnik nic nie wysyła. Miejsca (mariny, zatoki) pochodzą z zakładki Miejsca, w przeciwnym razie z adresu.",
+    "Fill in the values": "Uzupełnij wartości",
+    "journal_presets_help": "Szuka typowych stanów dla każdego obiektu z włączonym dziennikiem: najpierw czujniki łodzi (nmea, witmotion), potem adapter pogodowy, gdy one nic nie wysyłają. Istniejące wartości zostają.",
+    "State": "Stan",
+    "journal_unit_help": "Puste: jednostka stanu",
+    "Decimals": "Miejsca po przecinku",
+    "Max. age (min)": "Maks. wiek (min)"
 }

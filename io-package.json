@@ -273,6 +273,28 @@
           "width": 900,
           "height": 500
         }
+      },
+      {
+        "manifest": "webcomponents/trips-journal.json",
+        "tag": "iob-trips-journal",
+        "name": {
+          "en": "Journal",
+          "de": "Logbuch",
+          "ru": "Бортовой журнал",
+          "pt": "Diário de viagem",
+          "nl": "Logboek",
+          "fr": "Journal de bord",
+          "it": "Giornale di bordo",
+          "es": "Cuaderno de bitácora",
+          "pl": "Dziennik",
+          "uk": "Бортовий журнал",
+          "zh-cn": "日志"
+        },
+        "icon": "trips-journal.svg",
+        "size": {
+          "width": 700,
+          "height": 600
+        }
       }
     ],
     "adminTab": {
@@ -297,6 +319,7 @@
     "objects": [],
     "sources": [],
     "places": [],
+    "journalValues": [],
     "homePlace": "",
     "currency": "€",
     "geocoding": false,

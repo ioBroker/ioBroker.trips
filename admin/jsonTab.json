@@ -40,6 +40,25 @@
                 }
             }
         },
+        "_journal": {
+            "type": "panel",
+            "label": "Journal",
+            "items": {
+                "_journal": {
+                    "type": "custom",
+                    "webComponent": "webcomponents/trips-journal.json",
+                    "settings": {
+                        "instance": "trips.${_instance}"
+                    },
+                    "height": "calc(100vh - 160px)",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                }
+            }
+        },
         "_diagnostics": {
             "type": "panel",
             "label": "Diagnostics",

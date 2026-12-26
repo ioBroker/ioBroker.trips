@@ -94,6 +94,32 @@ export interface TrackedObjectConfig {
     odometerId: string;
     /** Without an odometer state: the odometer at the first trip, then continued with the GPS distances */
     odometerInitial: ConfigNumber;
+
+    /** Journal: entries at the departure, the arrival and by hand, with the values of `journalValues` */
+    journal: boolean;
+    /** An entry every so many hours underway, 0 = none, empty = 1 */
+    journalHours: ConfigNumber;
+    /** An entry when the engine (the ignition of a source) starts and stops; missing = on */
+    journalEngine: boolean;
+    /** Boats with a chain counter: an entry when the anchor holds and when it comes up; missing = on */
+    journalAnchor: boolean;
+}
+
+/** A value the journal keeps in each entry of an object */
+export interface JournalValueConfig {
+    /** Missing = on */
+    enabled: boolean;
+    /** Name of the object */
+    object: string;
+    /** Name of the value in the entries, e.g. "Air pressure" */
+    name: string;
+    stateId: string;
+    /** Empty = the unit of the state */
+    unit: string;
+    /** Decimals of a number, empty = 2 */
+    digits: ConfigNumber;
+    /** Minutes: an older value is left out (an engine that is off sends nothing), empty = no limit */
+    maxAge: ConfigNumber;
 }
 
 export interface SourceConfig {
@@ -136,6 +162,8 @@ export interface TripsAdapterConfig {
     objects: TrackedObjectConfig[];
     sources: SourceConfig[];
     places: PlaceConfig[];
+    /** The values of the journals of all objects */
+    journalValues: JournalValueConfig[];
     /** Name of the place used for the live distance to home */
     homePlace: string;
     currency: string;

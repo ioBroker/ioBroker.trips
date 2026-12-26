@@ -1127,3 +1127,274 @@ const OVERVIEW = `
 
 /** `<iob-trips-overview>`: the map and the anchor bring their own styles */
 export const OVERVIEW_STYLES = `${COMMON}${BASE}${OVERVIEW}`;
+
+/** `<iob-trips-journal>`: the bar, the new entry and the entries by day, scrolling inside the box */
+const JOURNAL = `
+.journal {
+    display: flex;
+    flex-direction: column;
+}
+.journal-bar {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--frame);
+}
+.object-select {
+    min-width: 120px;
+    max-width: 100%;
+    padding: 4px 8px;
+    border: 1px solid var(--frame);
+    border-radius: var(--iob-border-radius, 4px);
+    background: var(--iob-paper, transparent);
+    color: inherit;
+    font: inherit;
+}
+.year-select {
+    min-width: 80px;
+}
+.object-select:focus-visible,
+.bar-button:focus-visible,
+.journal textarea:focus-visible,
+.comment-text:focus-visible,
+.comment-add:focus-visible {
+    outline: 2px solid var(--iob-primary);
+    outline-offset: 1px;
+}
+.bar-space {
+    flex: 1 1 auto;
+}
+.bar-error {
+    max-width: 50%;
+    font-size: 12px;
+    color: var(--iob-error);
+}
+.bar-button {
+    padding: 4px 12px;
+    border: 1px solid var(--frame);
+    border-radius: var(--iob-border-radius, 4px);
+    background: transparent;
+    color: var(--iob-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.bar-button.primary {
+    border-color: var(--iob-primary);
+    background: var(--iob-primary);
+    color: var(--iob-primary-contrast, #fff);
+}
+.bar-button:hover:not(:disabled) {
+    filter: brightness(1.1);
+    background: color-mix(in srgb, var(--iob-primary) 10%, transparent);
+}
+.bar-button.primary:hover:not(:disabled) {
+    background: var(--iob-primary);
+}
+.bar-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.draft {
+    flex: none;
+    padding: 8px;
+    border-bottom: 1px solid var(--frame);
+    background: var(--tint);
+}
+.journal textarea {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 8px;
+    border: 1px solid var(--frame);
+    border-radius: var(--iob-border-radius, 4px);
+    background: var(--iob-paper, transparent);
+    color: inherit;
+    font: inherit;
+    resize: vertical;
+}
+.draft-buttons {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+}
+.journal-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+.day-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--iob-paper, Canvas) 92%, currentColor);
+    border-bottom: 1px solid var(--frame);
+}
+.day-sum {
+    font-variant-numeric: tabular-nums;
+}
+.entry {
+    --kind: var(--muted);
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--frame);
+}
+.entry.event-start,
+.entry.event-end {
+    --kind: var(--iob-primary);
+}
+.entry.event-anchor,
+.entry.event-anchorUp {
+    --kind: var(--iob-success);
+}
+.entry.event-engineOn,
+.entry.event-engineOff {
+    --kind: var(--iob-warning);
+}
+.entry-time {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+.entry-clock {
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.entry-sign {
+    font-size: 16px;
+    line-height: 1;
+    color: var(--kind);
+}
+.entry-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.entry-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+.entry-event {
+    flex: none;
+    font-weight: 600;
+    color: var(--kind);
+}
+.entry-place {
+    font-weight: 500;
+}
+.entry-position {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: pre;
+}
+.entry-facts {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.entry-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    margin-top: 2px;
+}
+.value {
+    display: inline-flex;
+    gap: 5px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: var(--tint);
+    font-size: 12px;
+    white-space: nowrap;
+}
+.value-name {
+    color: var(--muted);
+}
+.value-value {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.entry-comment {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 2px;
+}
+.comment-text,
+.comment-add {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.comment-text {
+    color: inherit;
+    font-style: italic;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.comment-text:hover {
+    text-decoration: underline dotted;
+}
+.comment-add {
+    font-size: 12px;
+    color: var(--iob-primary);
+    opacity: 0.8;
+}
+.comment-add:hover {
+    opacity: 1;
+    text-decoration: underline;
+}
+.comment-edited {
+    flex: none;
+    font-size: 11px;
+    color: var(--faint);
+    cursor: help;
+}
+.editor {
+    margin-top: 4px;
+}
+.list-note {
+    padding: 12px 10px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+}
+.list-note.error {
+    color: var(--iob-error);
+}
+@container (max-width: 420px) {
+    .entry {
+        grid-template-columns: 48px minmax(0, 1fr);
+        gap: 8px;
+    }
+    .entry-head {
+        flex-wrap: wrap;
+    }
+}
+`;
+
+export const JOURNAL_STYLES = `${COMMON}${BASE}${JOURNAL}`;

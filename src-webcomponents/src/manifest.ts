@@ -98,6 +98,16 @@ function settings(name: ComponentName, word: ManifestWord): WebComponentManifest
                 },
             };
 
+        case 'trips-journal':
+            return {
+                type: 'panel',
+                items: {
+                    instance,
+                    // empty: the element offers the objects with a journal itself
+                    object: { ...object, help: word('object_help_browser') },
+                },
+            };
+
         case 'trips-diagnostics':
             return {
                 type: 'panel',
@@ -142,6 +152,7 @@ const SIZES: Record<ComponentName, { width: number; height: number }> = {
     'trips-diagnostics': { width: 760, height: 600 },
     'trips-anchor': { width: 400, height: 400 },
     'trips-overview': { width: 900, height: 500 },
+    'trips-journal': { width: 700, height: 600 },
 };
 
 /** Name and description of each one in the dictionary */
@@ -152,6 +163,7 @@ const TEXTS: Record<ComponentName, { name: WordKey; description: WordKey }> = {
     'trips-diagnostics': { name: 'diagnostics_name', description: 'diagnostics_description' },
     'trips-anchor': { name: 'anchor_name', description: 'anchor_description' },
     'trips-overview': { name: 'overview_name', description: 'overview_description' },
+    'trips-journal': { name: 'journal_name', description: 'journal_description' },
 };
 
 /**

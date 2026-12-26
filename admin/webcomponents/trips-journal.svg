@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+    <defs>
+        <clipPath id="frame">
+            <rect x="20" y="40" width="460" height="420" rx="36"/>
+        </clipPath>
+    </defs>
+    <g clip-path="url(#frame)">
+        <rect x="20" y="40" width="460" height="420" fill="#fff"/>
+        <rect x="20" y="40" width="460" height="56" fill="#1976d2" fill-opacity=".14"/>
+        <rect x="340" y="56" width="120" height="26" rx="8" fill="#1976d2"/>
+        <g fill="#00488a">
+            <rect x="44" y="124" width="64" height="18" rx="6"/>
+            <rect x="140" y="124" width="190" height="18" rx="6"/>
+            <rect x="140" y="152" width="250" height="12" rx="5" fill-opacity=".45"/>
+            <rect x="44" y="214" width="64" height="18" rx="6"/>
+            <rect x="140" y="214" width="150" height="18" rx="6"/>
+            <rect x="140" y="242" width="290" height="12" rx="5" fill-opacity=".45"/>
+            <rect x="44" y="304" width="64" height="18" rx="6"/>
+            <rect x="140" y="304" width="170" height="18" rx="6"/>
+            <rect x="140" y="332" width="220" height="12" rx="5" fill-opacity=".45"/>
+            <rect x="44" y="394" width="64" height="18" rx="6" fill-opacity=".5"/>
+            <rect x="140" y="394" width="200" height="18" rx="6" fill-opacity=".5"/>
+        </g>
+        <path d="M20 190h460M20 280h460M20 370h460" stroke="#00488a" stroke-opacity=".18" stroke-width="3"/>
+        <g fill="none" stroke="#2e7d32" stroke-width="12" stroke-linecap="round">
+            <circle cx="420" cy="292" r="14"/>
+            <path d="M420 306v76M396 326h48M380 352c4 26 22 38 40 38s36-12 40-38"/>
+        </g>
+    </g>
+    <rect x="20" y="40" width="460" height="420" rx="36" fill="none" stroke="#00488a" stroke-width="12"/>
+</svg>
