@@ -123,16 +123,33 @@ export function applyComment(entry: JournalEntry, value: unknown, ts: number, so
     return true;
 }
 
+/** A duration as text, e.g. the engine hours of nmea: `3908:18:00` or `3908:18` */
+const DURATION_TEXT = /^(\d+):([0-5]?\d)(?::([0-5]?\d(?:\.\d+)?))?$/;
+
 /**
- * A value of a state as it goes into an entry: numbers rounded, texts shortened, too old values left out
+ * The hours of a duration as text (`3908:18:00` → 3908.3), null if it is none
+ *
+ * @param text the text
+ */
+export function durationHours(text: string): number | null {
+    const m = DURATION_TEXT.exec(text.trim());
+    if (!m) {
+        return null;
+    }
+    return Number(m[1]) + Number(m[2]) / 60 + Number(m[3] || 0) / 3600;
+}
+
+/**
+ * A value of a state as it goes into an entry: numbers rounded, texts shortened, too old values left out. A
+ * duration as text (`3908:18:00`) of a value in hours (unit `h`) becomes the number of hours.
  *
  * @param state the state
- * @param config the value of the settings
+ * @param config the value of the settings, with the unit it is shown in
  * @param now the time of the entry
  */
 export function journalValue(
     state: ioBroker.State | null | undefined,
-    config: Pick<JournalValueConfig, 'digits' | 'maxAge'>,
+    config: Pick<JournalValueConfig, 'digits' | 'maxAge'> & { unit?: string },
     now: number,
 ): number | string | boolean | null {
     if (!state || state.val === null || state.val === undefined) {
@@ -142,9 +159,12 @@ export function journalValue(
     if (maxAge > 0 && now - (state.ts || 0) > maxAge * 60000) {
         return null;
     }
-    const val = state.val;
+    let val = state.val;
     if (typeof val === 'boolean') {
         return val;
+    }
+    if (typeof val === 'string' && config.unit?.trim() === 'h') {
+        val = durationHours(val) ?? val;
     }
     if (typeof val === 'number') {
         if (!Number.isFinite(val)) {

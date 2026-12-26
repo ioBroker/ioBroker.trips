@@ -1171,6 +1171,7 @@ describe('journal', () => {
         journalCsv,
         journalText,
         journalValue,
+        durationHours,
         journalValuesOf,
         presetValues,
     } = require('../build/lib/journal');
@@ -1274,6 +1275,16 @@ describe('journal', () => {
         assert.strictEqual(journalValue(state(72, 11 * 60000), { digits: 0, maxAge: 10 }, now), null, 'too old');
         assert.strictEqual(journalValue(state(72, 9 * 60000), { digits: 0, maxAge: '10' }, now), 72);
         assert.strictEqual(journalValue(state('3908:18:00', 1e9), { digits: 1, maxAge: 0 }, now), '3908:18:00');
+        assert.strictEqual(
+            journalValue(state('3908:18:00', 1e9), { digits: 1, maxAge: 0, unit: 'h' }, now),
+            3908.3,
+            'engine hours of nmea in hours',
+        );
+        assert.strictEqual(journalValue(state('12:45', 1e9), { digits: 2, maxAge: 0, unit: ' h ' }, now), 12.75);
+        assert.strictEqual(journalValue(state('06:45'), { digits: 1, unit: '' }, now), '06:45', 'a time stays a text');
+        assert.strictEqual(journalValue(state('n/a'), { digits: 1, unit: 'h' }, now), 'n/a');
+        assert.strictEqual(durationHours('1:30:36'), 1.51);
+        assert.strictEqual(durationHours('3908:61'), null);
         assert.strictEqual(journalValue(state(' Clear sky '), { digits: 0 }, now), 'Clear sky');
         assert.strictEqual(journalValue(state(true), {}, now), true);
         assert.strictEqual(journalValue(state(null), {}, now), null);

@@ -2363,11 +2363,14 @@ export class TripsAdapter extends Adapter {
             } catch (e) {
                 this.log.debug(`${rt.config.name}: cannot read ${stateId} for the journal: ${e.message}`);
             }
-            const val = journalValue(state, value, now);
-            if (val === null) {
+            if (!state || state.val === null || state.val === undefined) {
                 continue;
             }
             const unit = value.unit?.trim() || (await this.journalUnit(stateId));
+            const val = journalValue(state, { ...value, unit }, now);
+            if (val === null) {
+                continue;
+            }
             entry.values.push(
                 unit ? { name: value.name.trim(), value: val, unit } : { name: value.name.trim(), value: val },
             );

@@ -234,7 +234,8 @@ changed or removed comment keeps the earlier one in the entry. The automatic ent
 short to count are removed again, those with a comment stay.
 
 The values come from the table **Journal** of the settings: object, name, state, unit, decimals and the max. age in
-minutes (an older value is left out, empty: any age). The button **Fill in the values** looks up the states of the
+minutes (an older value is left out, empty: any age). A duration as text of a value with the unit `h`, like the
+engine hours of nmea (`3908:18:00`), is written as hours (3908.3). The button **Fill in the values** looks up the states of the
 installed adapters for each object with a journal, by its type: for boats nmea first, then witmotion,
 open-meteo-weather, openweathermap and daswetter; for cars and persons the weather and the temperature. Values that
 are in the table already stay as they are.
