@@ -25,9 +25,10 @@ import {
 } from './lib/tripDetector';
 import { toGeoJson, toGpx } from './lib/export';
 import { ConsumptionMeter, type MeterMode, type MeterState } from './lib/meter';
-import { DRIFT_SECONDS, PositionWatch, type WatchEvent, type WatchState } from './lib/watch';
+import { DRIFT_SECONDS, PositionWatch, watchLogText, type WatchEvent, type WatchState } from './lib/watch';
 import { AnchorTracker, type AnchorEvent, type AnchorState } from './lib/anchor';
 import { resolveAnchorStates } from './lib/anchorStates';
+import { ForeignValues } from './lib/foreignValues';
 import { StateUsages } from './lib/stateUsages';
 import { WatchTrackRecorder, type WatchTrack } from './lib/watchTrack';
 import { adapterTimers, type Timers } from './lib/timers';
@@ -54,7 +55,7 @@ import {
     type TripChange,
 } from './lib/logbook';
 import { text } from './lib/texts';
-import { shouldSpeak, SPEECH_REPEAT_DEFAULT, SPEECH_REPEAT_MIN, speechTargets, speechValue } from './lib/speech';
+import { shouldSpeak, SPEECH_REPEAT_DEFAULT, speechRepeatMs, speechTargets, speechValue } from './lib/speech';
 import type {
     Diagnostics,
     DiagnosticsCounts,
@@ -178,6 +179,10 @@ export class TripsAdapter extends Adapter {
         string,
         { rt: ObjectRuntime; role: 'chain' | 'depth' | 'heading' | 'headingOnline' }[]
     > = {};
+    /** Tells the values of the foreign states from the commands written to them */
+    private readonly foreignValues = new ForeignValues(id => this.getForeignObjectAsync(id));
+    /** The foreign states with an ignored command: logged once each */
+    private readonly ignoredCommands = new Set<string>();
     private places: Place[] = [];
     /** The foreign states the settings name, for `getStateUsages`; analyzed once */
     private stateUsages: StateUsages | null = null;
@@ -485,8 +490,9 @@ export class TripsAdapter extends Adapter {
         }
 
         const ids = Object.keys(this.sourcesByState);
+        await this.foreignValues.resolveAliases(ids);
         for (const id of ids) {
-            const state = await this.getForeignStateAsync(id);
+            const state = this.foreignValue(id, await this.getForeignStateAsync(id));
             for (const assembler of this.sourcesByState[id]) {
                 assembler.init(id, state);
             }
@@ -497,8 +503,9 @@ export class TripsAdapter extends Adapter {
 
         // states of the measured consumption
         const meterIds = Object.keys(this.metersByState);
+        await this.foreignValues.resolveAliases(meterIds);
         for (const id of meterIds) {
-            this.onMeterState(id, await this.getForeignStateAsync(id));
+            this.onMeterState(id, this.foreignValue(id, await this.getForeignStateAsync(id)));
         }
         if (meterIds.length) {
             await this.subscribeForeignStatesAsync(meterIds);
@@ -555,6 +562,7 @@ export class TripsAdapter extends Adapter {
         }
 
         const ids = Object.keys(this.anchorsByState);
+        await this.foreignValues.resolveAliases(ids);
         // the depth and the heading first, so that the chain finds them
         const ordered = [
             ...ids.filter(id => this.anchorsByState[id].some(a => a.role !== 'chain')),
@@ -562,7 +570,7 @@ export class TripsAdapter extends Adapter {
         ];
         for (const id of ordered) {
             // not live: chain that is already out does not tell where the anchor is
-            this.onAnchorState(id, await this.getForeignStateAsync(id), false);
+            this.onAnchorState(id, this.foreignValue(id, await this.getForeignStateAsync(id)), false);
         }
         if (ids.length) {
             await this.subscribeForeignStatesAsync(ids);
@@ -711,9 +719,12 @@ export class TripsAdapter extends Adapter {
             if (context.live && step <= CHAIN_STEP_MAX) {
                 this.endWatch(rt);
                 rt.watchEndedByAnchor = Date.now();
-                const message = `${name}: ${text(lang, event === 'up' ? 'anchorWatchOff' : 'anchorWatchPaused')}`;
-                this.log.info(message);
-                this.announce(rt, message, false);
+                this.log.info(`${name}: watch ended by the anchor`);
+                this.announce(
+                    rt,
+                    `${name}: ${text(lang, event === 'up' ? 'anchorWatchOff' : 'anchorWatchPaused')}`,
+                    false,
+                );
                 this.enqueue(rt, () => this.writeWatch(rt, true));
             } else {
                 this.log.warn(
@@ -905,18 +916,23 @@ export class TripsAdapter extends Adapter {
     }
 
     /** The speed of the watch in the unit of the object, for the texts */
-    private speedText(rt: ObjectRuntime): { speed: string; unit: string } {
+    private speedText(rt: ObjectRuntime, lang = this.systemLanguage): { speed: string; unit: string } {
         const speed = rt.watch.state.speed;
         return {
-            speed: speed === null ? '?' : this.formatNumber(fromMs(speed, rt.settings.speedUnit), 1),
+            speed: speed === null ? '?' : this.formatNumber(fromMs(speed, rt.settings.speedUnit), 1, lang),
             unit: rt.settings.speedUnit,
         };
     }
 
+    /** Seconds since the watch got its last position */
+    private silentSeconds(rt: ObjectRuntime): number {
+        const watch = rt.watch.state;
+        return Math.round((Date.now() - (watch.lastFix ?? watch.since ?? Date.now())) / 1000);
+    }
+
     /** "no position for 45 s" or "for 6 min" */
     private lateText(rt: ObjectRuntime): string {
-        const watch = rt.watch.state;
-        const seconds = Math.round((Date.now() - (watch.lastFix ?? watch.since ?? Date.now())) / 1000);
+        const seconds = this.silentSeconds(rt);
         return seconds < 120
             ? text(this.systemLanguage, 'signalLostSeconds', { seconds })
             : text(this.systemLanguage, 'signalLost', { minutes: Math.round(seconds / 60) });
@@ -965,25 +981,18 @@ export class TripsAdapter extends Adapter {
     /** Speaks the alarm again and again, with the current distance, until it is acknowledged or the watch ends */
     private repeatAlarmSpeech(rt: ObjectRuntime): void {
         this.stopAlarmSpeech(rt);
-        const seconds = configNumber(this.config.speechRepeatSeconds, SPEECH_REPEAT_DEFAULT);
-        if (
-            !(seconds > 0) ||
-            !shouldSpeak(rt.config.watchSpeech, true) ||
-            !speechTargets(this.config.speechIds).length
-        ) {
+        const interval = speechRepeatMs(configNumber(this.config.speechRepeatSeconds, SPEECH_REPEAT_DEFAULT));
+        if (!interval || !shouldSpeak(rt.config.watchSpeech, true) || !speechTargets(this.config.speechIds).length) {
             return;
         }
-        rt.alarmSpeechTimer = this.setInterval(
-            () => {
-                const watch = rt.watch.state;
-                if (!watch.active || !watch.alarm) {
-                    this.stopAlarmSpeech(rt);
-                    return;
-                }
-                this.speak(rt, this.alarmText(rt), true);
-            },
-            Math.max(SPEECH_REPEAT_MIN, seconds) * 1000,
-        );
+        rt.alarmSpeechTimer = this.setInterval(() => {
+            const watch = rt.watch.state;
+            if (!watch.active || !watch.alarm) {
+                this.stopAlarmSpeech(rt);
+                return;
+            }
+            this.speak(rt, this.alarmText(rt), true);
+        }, interval);
     }
 
     private stopAlarmSpeech(rt: ObjectRuntime): void {
@@ -1059,19 +1068,25 @@ export class TripsAdapter extends Adapter {
         }
     }
 
-    private onWatchEvent(rt: ObjectRuntime, event: WatchEvent): void {
+    private onWatchEvent(rt: ObjectRuntime, event: Exclude<WatchEvent, null>): void {
         const lang = this.systemLanguage;
+        const { speed, unit } = this.speedText(rt, 'en');
+        const logText = `${rt.config.name}: ${watchLogText(event, rt.watch.state, {
+            boat: rt.settings.type === 'boat',
+            speed: `${speed} ${unit}`,
+            silentSeconds: this.silentSeconds(rt),
+        })}`;
         let message: string;
         if (event === 'alarm') {
             message = this.alarmText(rt);
-            this.log.warn(message);
+            this.log.warn(logText);
             this.announce(rt, message, true);
             this.repeatAlarmSpeech(rt);
         } else if (event === 'alarmEnd') {
             const watch = rt.watch.state;
             const title = text(lang, rt.settings.type === 'boat' ? 'anchorAlarm' : 'positionAlarm');
             message = `${rt.config.name}: ${title} ${text(lang, 'alarmOver', { distance: watch.distance ?? 0, radius: watch.radius })}`;
-            this.log.info(message);
+            this.log.info(logText);
             this.stopAlarmSpeech(rt);
             // spoken like the alarm, but not as loud
             this.announce(rt, message, true, false);
@@ -1085,7 +1100,7 @@ export class TripsAdapter extends Adapter {
                       ? text(lang, 'driftText', { ...this.speedText(rt), seconds: DRIFT_SECONDS })
                       : this.lateText(rt);
             message = `${rt.config.name}: ${title}! ${what}`;
-            this.log.warn(message);
+            this.log.warn(logText);
             // a warning: spoken like an alarm, but not as loud and only once
             this.announce(rt, message, true, false);
         } else if (event === 'warningEnd' || event === 'driftEnd') {
@@ -1096,16 +1111,16 @@ export class TripsAdapter extends Adapter {
                     ? text(lang, 'warningOver', { distance: watch.distance ?? 0 })
                     : text(lang, 'driftOver');
             message = `${rt.config.name}: ${title} ${what}`;
-            this.log.info(message);
+            this.log.info(logText);
             this.announce(rt, message, false);
         } else if (event === 'signalLost') {
             message = `${rt.config.name}: ${this.lateText(rt)}`;
-            this.log.warn(message);
+            this.log.warn(logText);
             // spoken once: it cannot be acknowledged, it ends only when positions come again
             this.announce(rt, message, true);
         } else {
             message = `${rt.config.name}: ${text(lang, 'signalBack')}`;
-            this.log.info(message);
+            this.log.info(logText);
             this.announce(rt, message, false);
         }
         this.enqueue(rt, () => this.writeWatch(rt));
@@ -1148,18 +1163,42 @@ export class TripsAdapter extends Adapter {
             }
             return;
         }
+        const value = this.foreignValue(id, state);
+        if (!value) {
+            return;
+        }
         const sources = this.sourcesByState[id];
         if (sources) {
             for (const source of sources) {
-                source.onStateChange(id, state);
+                source.onStateChange(id, value);
             }
         }
         if (this.metersByState[id]) {
-            this.onMeterState(id, state);
+            this.onMeterState(id, value);
         }
         if (this.anchorsByState[id]) {
-            this.onAnchorState(id, state, true);
+            this.onAnchorState(id, value, true);
         }
+    }
+
+    /**
+     * A foreign state of the sources, the meters and the anchor, or null if it is a command its adapter did not confirm
+     *
+     * @param id state ID
+     * @param state the state as read or changed
+     */
+    private foreignValue(id: string, state: ioBroker.State | null | undefined): ioBroker.State | null {
+        if (!state) {
+            return null;
+        }
+        if (this.foreignValues.isValue(id, state)) {
+            return state;
+        }
+        if (!this.ignoredCommands.has(id)) {
+            this.ignoredCommands.add(id);
+            this.log.info(`${id}: values that are not confirmed by its adapter (ack = false) are ignored`);
+        }
+        return null;
     }
 
     private async onControl(id: string, state: ioBroker.State): Promise<void> {
@@ -2282,7 +2321,7 @@ export class TripsAdapter extends Adapter {
         rt.lastCheckpoint = Date.now();
 
         const text = this.summaryText(rt, summary);
-        this.log.info(`Trip finished - ${text}`);
+        this.log.info(`Trip finished - ${this.summaryText(rt, summary, 'en')}`);
         await this.writeLastTrip(rt, summary);
         await this.writeStats(rt);
         await this.writeLive(rt);
@@ -2450,7 +2489,7 @@ export class TripsAdapter extends Adapter {
         }
         const added = await journal.add(entry);
         rt.journalLast = Math.max(rt.journalLast, ts);
-        this.log.info(`${rt.config.name}: journal - ${journalText(added, this.journalOptions(rt))}`);
+        this.log.info(`${rt.config.name}: journal - ${journalText(added, this.journalOptions(rt, 'en'))}`);
         await this.writeJournalStates(rt, await journal.last());
         return added;
     }
@@ -2482,12 +2521,12 @@ export class TripsAdapter extends Adapter {
         await this.setStateAsync(`${rt.id}.journal.comment`, entry?.comment ?? '', true);
     }
 
-    private journalOptions(rt: ObjectRuntime): JournalTextOptions {
+    private journalOptions(rt: ObjectRuntime, lang = this.systemLanguage): JournalTextOptions {
         return {
-            lang: this.systemLanguage,
+            lang,
             distanceUnit: rt.settings.unit,
             speedUnit: rt.settings.speedUnit,
-            formatNumber: (value, digits) => this.formatNumber(value, digits),
+            formatNumber: (value, digits) => this.formatNumber(value, digits, lang),
         };
     }
 
@@ -2779,8 +2818,8 @@ export class TripsAdapter extends Adapter {
 
     // ------------------------------------------------------------------ texts and notifications
 
-    private formatNumber(value: number, digits: number): string {
-        const locale = this.systemLanguage === 'zh-cn' ? 'zh-CN' : this.systemLanguage;
+    private formatNumber(value: number, digits: number, lang = this.systemLanguage): string {
+        const locale = lang === 'zh-cn' ? 'zh-CN' : lang;
         try {
             return value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
         } catch {
@@ -2789,19 +2828,19 @@ export class TripsAdapter extends Adapter {
     }
 
     /** "Car: Home → Office, 42.1 km, 0:51 h, 3.1 l, 5.80 €" */
-    private summaryText(rt: ObjectRuntime, summary: TripSummary): string {
+    private summaryText(rt: ObjectRuntime, summary: TripSummary, lang = this.systemLanguage): string {
         const parts: string[] = [];
         if (summary.from || summary.to) {
             parts.push(`${summary.from || '…'} → ${summary.to || '…'}`);
         }
         const distanceValue = summary.distance / METERS_PER_UNIT[rt.settings.unit];
-        parts.push(`${this.formatNumber(distanceValue, distanceValue < 10 ? 2 : 1)} ${rt.settings.unit}`);
+        parts.push(`${this.formatNumber(distanceValue, distanceValue < 10 ? 2 : 1, lang)} ${rt.settings.unit}`);
         parts.push(`${formatDuration(summary.duration)} h`);
         if (summary.consumption !== undefined) {
-            parts.push(`${this.formatNumber(summary.consumption, 1)} ${summary.consumptionUnit}`);
+            parts.push(`${this.formatNumber(summary.consumption, 1, lang)} ${summary.consumptionUnit}`);
         }
         if (summary.cost !== undefined) {
-            parts.push(`${this.formatNumber(summary.cost, 2)} ${summary.currency}`);
+            parts.push(`${this.formatNumber(summary.cost, 2, lang)} ${summary.currency}`);
         }
         return `${rt.config.name}: ${parts.join(', ')}`;
     }
