@@ -70,7 +70,6 @@
     "Min. distance": "Distância mín.",
     "Min. distance for a message": "Distância mín. para uma mensagem",
     "Min. stop duration": "Duração mín. da parada",
-    "Minutes, 0 = off. Default: car 30, boat 5, person 60": "Minutos, 0 = desligado. Padrão: carro 30, barco 5, pessoa 60",
     "Moving this far from the parking position starts a trip, also with rare positions. Default 200, person 250": "Afastar-se esta distância da posição de estacionamento inicia uma viagem, mesmo com posições raras. Padrão 200, pessoa 250",
     "Name": "Nome",
     "Name of the object from the tab Objects": "Nome do objeto da aba Objetos",
@@ -183,5 +182,10 @@
     "State": "Estado",
     "journal_unit_help": "Vazio: a unidade do estado",
     "Decimals": "Casas decimais",
-    "Max. age (min)": "Idade máx. (min)"
+    "Max. age (min)": "Idade máx. (min)",
+    "Minutes, 0 = off. Half of it gives a warning first. A source that reports more rarely gets more time. Default: car 30, boat 1, person 60": "Minutos, 0 = desligado. A metade vem primeiro um aviso. Uma fonte que informa mais raramente recebe mais tempo. Padrão: carro 30, barco 1, pessoa 60",
+    "Pre-warning before the edge (m)": "Pré-aviso antes da borda (m)",
+    "Meters inside the circle, 0 = off. At most half of the radius. Default: boat 10, else 0": "Metros dentro do círculo, 0 = desligado. No máximo metade do raio. Padrão: barco 10, senão 0",
+    "Warning when moving faster than": "Aviso ao mover-se acima de",
+    "In the speed unit, for 30 s, 0 = off. In the pre-warning it is an alarm. Default: boat 1.2 kn, else 0": "Na unidade de velocidade, durante 30 s, 0 = desligado. No pré-aviso é um alarme. Padrão: barco 1,2 kn, senão 0"
 }

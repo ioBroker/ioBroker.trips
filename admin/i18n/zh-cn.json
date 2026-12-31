@@ -70,7 +70,6 @@
     "Min. distance": "最小距离",
     "Min. distance for a message": "发送消息的最小距离",
     "Min. stop duration": "最短停留时间",
-    "Minutes, 0 = off. Default: car 30, boat 5, person 60": "分钟，0 = 关闭。默认：汽车 30，船 5，人 60",
     "Moving this far from the parking position starts a trip, also with rare positions. Default 200, person 250": "离开停车位置这么远即开始行程，即使位置很少也适用。默认 200，人 250",
     "Name": "姓名",
     "Name of the object from the tab Objects": "对象选项卡中的对象名称",
@@ -183,5 +182,10 @@
     "State": "状态",
     "journal_unit_help": "留空：使用状态的单位",
     "Decimals": "小数位",
-    "Max. age (min)": "最长时效（分钟）"
+    "Max. age (min)": "最长时效（分钟）",
+    "Minutes, 0 = off. Half of it gives a warning first. A source that reports more rarely gets more time. Default: car 30, boat 1, person 60": "分钟，0 = 关闭。到一半时先发出警告。报告较少的来源会获得更多时间。默认：汽车 30，船 1，人 60",
+    "Pre-warning before the edge (m)": "边缘前预警（米）",
+    "Meters inside the circle, 0 = off. At most half of the radius. Default: boat 10, else 0": "圆内的米数，0 = 关闭。最多为半径的一半。默认：船 10，其他 0",
+    "Warning when moving faster than": "移动速度超过时警告",
+    "In the speed unit, for 30 s, 0 = off. In the pre-warning it is an alarm. Default: boat 1.2 kn, else 0": "以速度单位，持续 30 秒，0 = 关闭。在预警区内为报警。默认：船 1.2 节，其他 0"
 }

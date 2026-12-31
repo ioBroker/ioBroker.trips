@@ -70,7 +70,6 @@
     "Min. distance": "Min. afstand",
     "Min. distance for a message": "Min. afstand voor een bericht",
     "Min. stop duration": "Min. stopduur",
-    "Minutes, 0 = off. Default: car 30, boat 5, person 60": "Minuten, 0 = uit. Standaard: auto 30, boot 5, persoon 60",
     "Moving this far from the parking position starts a trip, also with rare positions. Default 200, person 250": "Zo ver van de parkeerpositie raken start een rit, ook bij weinig posities. Standaard 200, persoon 250",
     "Name": "Naam",
     "Name of the object from the tab Objects": "Naam van het object uit het tabblad Objecten",
@@ -183,5 +182,10 @@
     "State": "Datapunt",
     "journal_unit_help": "Leeg: de eenheid van het datapunt",
     "Decimals": "Decimalen",
-    "Max. age (min)": "Max. leeftijd (min)"
+    "Max. age (min)": "Max. leeftijd (min)",
+    "Minutes, 0 = off. Half of it gives a warning first. A source that reports more rarely gets more time. Default: car 30, boat 1, person 60": "Minuten, 0 = uit. Na de helft komt eerst een waarschuwing. Een bron die minder vaak meldt, krijgt meer tijd. Standaard: auto 30, boot 1, persoon 60",
+    "Pre-warning before the edge (m)": "Voorwaarschuwing voor de rand (m)",
+    "Meters inside the circle, 0 = off. At most half of the radius. Default: boat 10, else 0": "Meter binnen de cirkel, 0 = uit. Hoogstens de halve straal. Standaard: boot 10, anders 0",
+    "Warning when moving faster than": "Waarschuwing bij beweging boven",
+    "In the speed unit, for 30 s, 0 = off. In the pre-warning it is an alarm. Default: boat 1.2 kn, else 0": "In de snelheidseenheid, 30 s lang, 0 = uit. In de voorwaarschuwing is het een alarm. Standaard: boot 1,2 kn, anders 0"
 }

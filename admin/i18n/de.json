@@ -70,7 +70,6 @@
     "Min. distance": "Min. Abstand",
     "Min. distance for a message": "Min. Strecke für eine Nachricht",
     "Min. stop duration": "Min. Stoppdauer",
-    "Minutes, 0 = off. Default: car 30, boat 5, person 60": "Minuten, 0 = aus. Standard: Auto 30, Boot 5, Person 60",
     "Moving this far from the parking position starts a trip, also with rare positions. Default 200, person 250": "So weit weg vom Parkplatz beginnt eine Fahrt, auch bei seltenen Positionen. Standard 200, Person 250",
     "Name": "Name",
     "Name of the object from the tab Objects": "Name des Objekts aus dem Tab Objekte",
@@ -183,5 +182,10 @@
     "State": "Datenpunkt",
     "journal_unit_help": "Leer: die Einheit des Datenpunkts",
     "Decimals": "Nachkommastellen",
-    "Max. age (min)": "Max. Alter (min)"
+    "Max. age (min)": "Max. Alter (min)",
+    "Minutes, 0 = off. Half of it gives a warning first. A source that reports more rarely gets more time. Default: car 30, boat 1, person 60": "Minuten, 0 = aus. Nach der Hälfte kommt zuerst eine Warnung. Eine Quelle, die seltener meldet, bekommt mehr Zeit. Standard: Auto 30, Boot 1, Person 60",
+    "Pre-warning before the edge (m)": "Vorwarnung vor dem Rand (m)",
+    "Meters inside the circle, 0 = off. At most half of the radius. Default: boat 10, else 0": "Meter innerhalb des Kreises, 0 = aus. Höchstens der halbe Radius. Standard: Boot 10, sonst 0",
+    "Warning when moving faster than": "Warnung bei Fahrt über",
+    "In the speed unit, for 30 s, 0 = off. In the pre-warning it is an alarm. Default: boat 1.2 kn, else 0": "In der Geschwindigkeitseinheit, 30 s lang, 0 = aus. In der Vorwarnung ist es ein Alarm. Standard: Boot 1,2 kn, sonst 0"
 }

@@ -844,7 +844,9 @@ describe('anchor watch', () => {
         const watch = new PositionWatch({ confirmFixes: 3, signalLostSeconds: 300 }, 50);
         watch.activate(LAT, LON, 0);
         watch.onFix(at(10, 1000), 1000);
-        assert.strictEqual(watch.tick(200000), null);
+        assert.strictEqual(watch.tick(100000), null);
+        assert.strictEqual(watch.tick(200000), 'signalWarning', 'after half of the time');
+        assert.strictEqual(watch.tick(250000), null, 'the warning only once');
         assert.strictEqual(watch.tick(302000), 'signalLost');
         assert.strictEqual(watch.tick(400000), null, 'only once');
         assert.strictEqual(watch.onFix(at(10, 500000), 500000), 'signalBack');
@@ -862,6 +864,111 @@ describe('anchor watch', () => {
         assert.strictEqual(watch.tick(1e12), null, 'signal check off');
         const broken = new PositionWatch({ confirmFixes: 3, signalLostSeconds: 0 }, 50, { active: true, lat: null });
         assert.strictEqual(broken.state.active, false);
+    });
+
+    it('pre-warning near the edge, over when the boat stays inside its line for a minute', () => {
+        const watch = new PositionWatch({ confirmFixes: 3, signalLostSeconds: 0, warningDistance: 10 }, 50);
+        watch.activate(LAT, LON, 0);
+        assert.strictEqual(watch.warningRadius, 40);
+        assert.strictEqual(watch.onFix(at(45, 1000), 1000), null);
+        assert.strictEqual(watch.onFix(at(46, 2000), 2000), null);
+        assert.strictEqual(watch.onFix(at(45, 3000), 3000), 'warning');
+        assert.strictEqual(watch.state.warning, true);
+        assert.strictEqual(watch.state.alarm, false);
+        assert.strictEqual(watch.onFix(at(30, 4000), 4000), null);
+        assert.strictEqual(watch.onFix(at(30, 64000), 64000), 'warningEnd');
+        assert.strictEqual(watch.state.warning, false);
+        // a small circle keeps half of its radius
+        watch.setRadius(16);
+        assert.strictEqual(watch.warningRadius, 8);
+        const off = new PositionWatch({ confirmFixes: 3, signalLostSeconds: 0 }, 50);
+        assert.strictEqual(off.warningRadius, null);
+    });
+
+    it('no pre-warning of its own with the alarm or during it', () => {
+        const watch = new PositionWatch({ confirmFixes: 3, signalLostSeconds: 0, warningDistance: 10 }, 50);
+        watch.activate(LAT, LON, 0);
+        watch.handleFix(at(70, 1000), 1000);
+        watch.handleFix(at(70, 2000), 2000);
+        assert.deepStrictEqual(watch.handleFix(at(70, 3000), 3000), ['alarm']);
+        assert.strictEqual(watch.state.warning, true);
+        assert.deepStrictEqual(watch.handleFix(at(45, 4000), 4000), []);
+    });
+
+    it('warns when the boat moves for 30 s, not while the anchor is dug in', () => {
+        const watch = new PositionWatch({ confirmFixes: 3, signalLostSeconds: 0, driftSpeed: 0.6 }, 50);
+        watch.activate(LAT, LON, 0);
+        const fast = (ts, speed = 1) => ({ ...at(10, ts), speed });
+        for (let ts = 1000; ts < 110000; ts += 10000) {
+            assert.strictEqual(watch.onFix(fast(ts), ts), null, 'backing down after the start');
+        }
+        assert.strictEqual(watch.onFix(fast(125000), 125000), null);
+        assert.strictEqual(watch.onFix(fast(140000), 140000), null);
+        assert.strictEqual(watch.onFix(fast(150000, 0.3), 150000), null, 'a moment slower: from the start again');
+        assert.strictEqual(watch.onFix(fast(160000), 160000), null);
+        assert.strictEqual(watch.onFix(fast(185000), 185000), null);
+        assert.strictEqual(watch.onFix(fast(191000), 191000), 'drift');
+        assert.strictEqual(watch.state.drift, true);
+        assert.strictEqual(watch.state.alarm, false, 'inside the circle and no pre-warning: a warning only');
+        assert.strictEqual(watch.onFix(fast(200000, 0.2), 200000), null);
+        assert.strictEqual(watch.onFix(fast(261000, 0.2), 261000), 'driftEnd');
+    });
+
+    it('moving in the pre-warning is an alarm before the edge', () => {
+        const watch = new PositionWatch(
+            { confirmFixes: 3, signalLostSeconds: 0, warningDistance: 10, driftSpeed: 0.6 },
+            50,
+        );
+        watch.activate(LAT, LON, 0);
+        const fix = (meters, ts, speed) => ({ ...at(meters, ts), speed });
+        watch.onFix(fix(42, 200000, 0.1), 200000);
+        watch.onFix(fix(42, 201000, 0.1), 201000);
+        assert.strictEqual(watch.onFix(fix(43, 202000, 0.1), 202000), 'warning');
+        watch.onFix(fix(43, 210000, 1), 210000);
+        assert.deepStrictEqual(watch.handleFix(fix(45, 241000, 1), 241000), ['alarm'], 'not a drift warning as well');
+        assert.strictEqual(watch.state.alarm, true);
+        assert.strictEqual(watch.state.distance, 45);
+        // acknowledged: the speed counts again
+        watch.acknowledge();
+        assert.strictEqual(watch.onFix(fix(45, 242000, 1), 242000), null);
+        assert.strictEqual(watch.onFix(fix(46, 273000, 1), 273000), 'alarm');
+    });
+
+    it('the speed from the positions if the source has none, over at least 20 s', () => {
+        const watch = new PositionWatch({ confirmFixes: 3, signalLostSeconds: 0, driftSpeed: 0.6 }, 500);
+        watch.activate(LAT, LON, 0);
+        watch.onFix(at(0, 200000), 200000);
+        watch.onFix(at(2, 201000), 201000);
+        assert.strictEqual(watch.state.speed, null, 'jitter of one second is no speed');
+        let meters = 2;
+        let event = null;
+        for (let ts = 205000; ts <= 260000; ts += 5000) {
+            meters += 5;
+            event = watch.onFix(at(meters, ts), ts) || event;
+        }
+        assert.ok(Math.abs(watch.state.speed - 1) < 0.05, `speed ${watch.state.speed}`);
+        assert.strictEqual(event, 'drift');
+    });
+
+    it('positions of a source that reports rarely are late only after some of its intervals', () => {
+        const watch = new PositionWatch({ confirmFixes: 3, signalLostSeconds: 60 }, 50);
+        watch.activate(LAT, LON, 0);
+        for (let i = 1; i <= 6; i++) {
+            watch.onFix(at(5, i * 1000), i * 1000);
+        }
+        assert.deepStrictEqual(watch.signalSeconds, { warning: 30, lost: 60 });
+        assert.strictEqual(watch.tick(37000), 'signalWarning');
+        assert.strictEqual(watch.tick(67000), 'signalLost');
+        assert.strictEqual(watch.onFix(at(5, 70000), 70000), 'signalBack');
+        // now every minute, e.g. only the fix quality of a receiver that stands still
+        for (let i = 1; i <= 20; i++) {
+            watch.onFix(at(5, 70000 + i * 60000), 70000 + i * 60000);
+        }
+        assert.deepStrictEqual(watch.signalSeconds, { warning: 120, lost: 180 });
+        const last = 70000 + 20 * 60000;
+        assert.strictEqual(watch.tick(last + 100000), null, 'not late after a minute and a half');
+        assert.strictEqual(watch.tick(last + 130000), 'signalWarning');
+        assert.strictEqual(watch.tick(last + 190000), 'signalLost');
     });
 });
 

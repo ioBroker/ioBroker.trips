@@ -25,7 +25,7 @@ import {
 } from './lib/tripDetector';
 import { toGeoJson, toGpx } from './lib/export';
 import { ConsumptionMeter, type MeterMode, type MeterState } from './lib/meter';
-import { PositionWatch, type WatchEvent, type WatchState } from './lib/watch';
+import { DRIFT_SECONDS, PositionWatch, type WatchEvent, type WatchState } from './lib/watch';
 import { AnchorTracker, type AnchorEvent, type AnchorState } from './lib/anchor';
 import { resolveAnchorStates } from './lib/anchorStates';
 import { StateUsages } from './lib/stateUsages';
@@ -900,7 +900,26 @@ export class TripsAdapter extends Adapter {
         const lang = this.systemLanguage;
         const watch = rt.watch.state;
         const title = text(lang, rt.settings.type === 'boat' ? 'anchorAlarm' : 'positionAlarm');
-        return `${rt.config.name}: ${title}! ${text(lang, 'alarmText', { distance: watch.distance ?? 0, radius: watch.radius })}`;
+        const moving = watch.drift ? `, ${text(lang, 'movingAt', this.speedText(rt))}` : '';
+        return `${rt.config.name}: ${title}! ${text(lang, 'alarmText', { distance: watch.distance ?? 0, radius: watch.radius })}${moving}`;
+    }
+
+    /** The speed of the watch in the unit of the object, for the texts */
+    private speedText(rt: ObjectRuntime): { speed: string; unit: string } {
+        const speed = rt.watch.state.speed;
+        return {
+            speed: speed === null ? '?' : this.formatNumber(fromMs(speed, rt.settings.speedUnit), 1),
+            unit: rt.settings.speedUnit,
+        };
+    }
+
+    /** "no position for 45 s" or "for 6 min" */
+    private lateText(rt: ObjectRuntime): string {
+        const watch = rt.watch.state;
+        const seconds = Math.round((Date.now() - (watch.lastFix ?? watch.since ?? Date.now())) / 1000);
+        return seconds < 120
+            ? text(this.systemLanguage, 'signalLostSeconds', { seconds })
+            : text(this.systemLanguage, 'signalLost', { minutes: Math.round(seconds / 60) });
     }
 
     /**
@@ -994,8 +1013,7 @@ export class TripsAdapter extends Adapter {
             this.log.debug(`${rt.config.name}: position of ${fix.source} ignored (${result})`);
         } else if (rt.watch.state.active) {
             this.recordWatchPosition(rt, fix);
-            const event = rt.watch.onFix(fix, now);
-            if (event) {
+            for (const event of rt.watch.handleFix(fix, now)) {
                 this.onWatchEvent(rt, event);
             }
         }
@@ -1057,8 +1075,31 @@ export class TripsAdapter extends Adapter {
             this.stopAlarmSpeech(rt);
             // spoken like the alarm, but not as loud
             this.announce(rt, message, true, false);
+        } else if (event === 'warning' || event === 'drift' || event === 'signalWarning') {
+            const watch = rt.watch.state;
+            const title = text(lang, rt.settings.type === 'boat' ? 'anchorWarning' : 'positionWarning');
+            const what =
+                event === 'warning'
+                    ? text(lang, 'warningText', { distance: watch.distance ?? 0, radius: watch.radius })
+                    : event === 'drift'
+                      ? text(lang, 'driftText', { ...this.speedText(rt), seconds: DRIFT_SECONDS })
+                      : this.lateText(rt);
+            message = `${rt.config.name}: ${title}! ${what}`;
+            this.log.warn(message);
+            // a warning: spoken like an alarm, but not as loud and only once
+            this.announce(rt, message, true, false);
+        } else if (event === 'warningEnd' || event === 'driftEnd') {
+            const watch = rt.watch.state;
+            const title = text(lang, rt.settings.type === 'boat' ? 'anchorWarning' : 'positionWarning');
+            const what =
+                event === 'warningEnd'
+                    ? text(lang, 'warningOver', { distance: watch.distance ?? 0 })
+                    : text(lang, 'driftOver');
+            message = `${rt.config.name}: ${title} ${what}`;
+            this.log.info(message);
+            this.announce(rt, message, false);
         } else if (event === 'signalLost') {
-            message = `${rt.config.name}: ${text(lang, 'signalLost', { minutes: Math.round(rt.settings.watch.signalLostSeconds / 60) })}`;
+            message = `${rt.config.name}: ${this.lateText(rt)}`;
             this.log.warn(message);
             // spoken once: it cannot be acknowledged, it ends only when positions come again
             this.announce(rt, message, true);
@@ -1381,6 +1422,30 @@ export class TripsAdapter extends Adapter {
                 read: false,
             },
             'watch.signalLost': { name: 'No positions any more', type: 'boolean', role: 'indicator.alarm', def: false },
+            'watch.signalWarning': {
+                name: 'Positions are late (half the time of the alarm)',
+                type: 'boolean',
+                role: 'indicator.alarm',
+                def: false,
+            },
+            'watch.warning': {
+                name: 'Pre-warning: close to the edge of the circle',
+                type: 'boolean',
+                role: 'indicator.alarm',
+                def: false,
+            },
+            'watch.warningRadius': {
+                name: 'Distance from the watched position where the pre-warning starts',
+                type: 'number',
+                role: 'value.distance',
+                unit: 'm',
+            },
+            'watch.drift': {
+                name: boat ? 'Moving: the anchor may drag' : 'Moving',
+                type: 'boolean',
+                role: 'indicator.alarm',
+                def: false,
+            },
             'watch.since': { name: 'Watching since', type: 'number', role: 'date' },
         };
         if (boat) {
@@ -1594,6 +1659,10 @@ export class TripsAdapter extends Adapter {
             'watch.maxDistance': watch.maxDistance,
             'watch.alarm': watch.alarm,
             'watch.signalLost': watch.signalLost,
+            'watch.signalWarning': watch.active && watch.signalWarning,
+            'watch.warning': watch.active && watch.warning,
+            'watch.warningRadius': rt.watch.warningRadius,
+            'watch.drift': watch.active && watch.drift,
             'watch.since': watch.since,
         };
         for (const [id, val] of Object.entries(values)) {

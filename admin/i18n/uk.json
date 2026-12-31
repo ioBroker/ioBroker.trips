@@ -70,7 +70,6 @@
     "Min. distance": "Мін. відстань",
     "Min. distance for a message": "Мін. відстань для повідомлення",
     "Min. stop duration": "Мін. тривалість зупинки",
-    "Minutes, 0 = off. Default: car 30, boat 5, person 60": "Хвилини, 0 = вимкнено. За замовчуванням: автомобіль 30, човен 5, людина 60",
     "Moving this far from the parking position starts a trip, also with rare positions. Default 200, person 250": "Віддалення на цю відстань від місця стоянки починає поїздку, навіть за рідких позицій. За замовчуванням 200, людина 250",
     "Name": "Назва",
     "Name of the object from the tab Objects": "Назва об'єкта з вкладки Об'єкти",
@@ -183,5 +182,10 @@
     "State": "Стан",
     "journal_unit_help": "Порожньо: одиниця стану",
     "Decimals": "Знаків після коми",
-    "Max. age (min)": "Макс. вік (хв)"
+    "Max. age (min)": "Макс. вік (хв)",
+    "Minutes, 0 = off. Half of it gives a warning first. A source that reports more rarely gets more time. Default: car 30, boat 1, person 60": "Хвилини, 0 = вимкнено. На половині спершу приходить попередження. Джерело, що повідомляє рідше, отримує більше часу. За замовчуванням: автомобіль 30, човен 1, людина 60",
+    "Pre-warning before the edge (m)": "Попередження до краю (м)",
+    "Meters inside the circle, 0 = off. At most half of the radius. Default: boat 10, else 0": "Метри всередині кола, 0 = вимкнено. Не більше половини радіуса. За замовчуванням: човен 10, інакше 0",
+    "Warning when moving faster than": "Попередження при русі швидше",
+    "In the speed unit, for 30 s, 0 = off. In the pre-warning it is an alarm. Default: boat 1.2 kn, else 0": "В одиниці швидкості, 30 с, 0 = вимкнено. У зоні попередження це тривога. За замовчуванням: човен 1,2 вуз, інакше 0"
 }

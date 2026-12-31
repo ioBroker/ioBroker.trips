@@ -70,7 +70,6 @@
     "Min. distance": "Min. odległość",
     "Min. distance for a message": "Min. odległość dla wiadomości",
     "Min. stop duration": "Min. czas zatrzymania",
-    "Minutes, 0 = off. Default: car 30, boat 5, person 60": "Minuty, 0 = wyłączone. Domyślnie: samochód 30, łódź 5, osoba 60",
     "Moving this far from the parking position starts a trip, also with rare positions. Default 200, person 250": "Oddalenie się o tyle od miejsca postoju rozpoczyna podróż, także przy rzadkich pozycjach. Domyślnie 200, osoba 250",
     "Name": "Nazwa",
     "Name of the object from the tab Objects": "Nazwa obiektu z zakładki Obiekty",
@@ -183,5 +182,10 @@
     "State": "Stan",
     "journal_unit_help": "Puste: jednostka stanu",
     "Decimals": "Miejsca po przecinku",
-    "Max. age (min)": "Maks. wiek (min)"
+    "Max. age (min)": "Maks. wiek (min)",
+    "Minutes, 0 = off. Half of it gives a warning first. A source that reports more rarely gets more time. Default: car 30, boat 1, person 60": "Minuty, 0 = wyłączone. Po połowie najpierw przychodzi ostrzeżenie. Źródło, które zgłasza rzadziej, dostaje więcej czasu. Domyślnie: samochód 30, łódź 1, osoba 60",
+    "Pre-warning before the edge (m)": "Ostrzeżenie przed krawędzią (m)",
+    "Meters inside the circle, 0 = off. At most half of the radius. Default: boat 10, else 0": "Metry wewnątrz okręgu, 0 = wyłączone. Najwyżej połowa promienia. Domyślnie: łódź 10, inaczej 0",
+    "Warning when moving faster than": "Ostrzeżenie przy ruchu powyżej",
+    "In the speed unit, for 30 s, 0 = off. In the pre-warning it is an alarm. Default: boat 1.2 kn, else 0": "W jednostce prędkości, przez 30 s, 0 = wyłączone. W strefie ostrzeżenia jest to alarm. Domyślnie: łódź 1,2 kn, inaczej 0"
 }

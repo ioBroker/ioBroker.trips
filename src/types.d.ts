@@ -67,8 +67,12 @@ export interface TrackedObjectConfig {
     watchRadius: ConfigNumber;
     /** Activate the watch at the end of each trip */
     watchAuto: boolean;
-    /** Minutes without positions that are an alarm of the watch, 0 = off */
+    /** Minutes without positions that are an alarm of the watch (half of it a warning), 0 = off */
     watchSignalMinutes: ConfigNumber;
+    /** Meters before the edge of the circle where the pre-warning starts, 0 = none, empty = default of the type */
+    watchWarningDistance?: ConfigNumber;
+    /** In the speed unit: moving faster for 30 s is a warning, in the pre-warning an alarm; 0 = off */
+    watchDriftSpeed?: ConfigNumber;
     /** Send the alarms and the changes of the watch to the messenger */
     watchNotify: boolean;
     /** Speak the watch: none, alarms (also when not set), all = also every change */

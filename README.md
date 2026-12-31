@@ -136,8 +136,24 @@ Trips without a known engine state are not part of the share.
 circle, so one GPS outlier gives no alarm. The button `watch.acknowledge` acknowledges it; if the object stays
 outside, the alarm comes again. The alarm is also over by itself when the positions stay inside the circle again for
 a minute - a boat swinging around the edge of the circle does not switch it on and off; leaving the circle again
-gives a new alarm. `watch.signalLost` is set when no position came for the configured minutes (default: boat 5,
-car 30, person 60).
+gives a new alarm. `watch.signalLost` is set when no position came for the configured minutes (default: boat 1,
+car 30, person 60); after half of that time `watch.signalWarning` warns first. A source that reports more rarely, e.g.
+only after a movement and else once a minute, gets more time: the warning after two of its usual intervals, the alarm
+after three.
+
+Warnings before the alarm, each sent and spoken once, with its end (as a change):
+
+- **Pre-warning** (`watch.warning`): three positions in a row closer to the edge of the circle than *Pre-warning
+  before the edge* (default: boat 10 m, else off). `watch.warningRadius` is the distance from the center where it
+  starts; it keeps at least half of the radius, so in a small circle the boat is not in it at every swing. A fixed
+  distance, not a share of the radius: with a share a tight circle warns all the time. Over when the positions stay
+  inside its line for a minute.
+- **Moving** (`watch.drift`): faster than *Warning when moving faster than* for 30 s (default: boat 1.2 kn, else off),
+  an anchor that drags. The speed of the source (SOG), else the one from the positions over at least 20 s, as the
+  jitter of the GPS is no speed. Below 1.2 kn a boat that lies still on a calm night may warn from the GPS noise, and
+  a boat that sheers at anchor is fast only for moments. Not in the first 2 minutes of the watch: the boat backs down
+  to dig the anchor in. Moving while in the pre-warning is the alarm already, before the edge. Acknowledging the alarm
+  counts the 30 s again.
 
 - `watch.latitude`/`.longitude` can be corrected by hand, e.g. to the real position of the anchor ahead of the boat.
 - `watch.distance` is the current distance from the center, `watch.maxDistance` the swing circle: the farthest
@@ -395,6 +411,7 @@ understand; the end of the alarm is spoken with the volume of the device.
 -->
 ## Changelog
 ### **WORK IN PROGRESS**
+* (@GermanBluefox) watch: a pre-warning near the edge of the circle, a warning when the object moves for 30 s (in the pre-warning the alarm), a warning after half of the time without positions; boats warn of no positions after 30 s and give the alarm after 1 min, a source that reports more rarely gets more time
 * (@GermanBluefox) journal: entries at the departure, the arrival, every hour underway, when the engine starts and stops and at the anchor, with the position, the place, the chain and the values of chosen states (presets for boats, cars and persons); comments, entries by hand, the page "Journal" in the tab and as widget, export as CSV
 
 ### 0.0.9 (2026-12-13)

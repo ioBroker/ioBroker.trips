@@ -20,8 +20,12 @@ interface TypeDefaults {
     ignition: boolean;
     /** Meters of the anchor/position watch */
     watchRadius: number;
-    /** Minutes without positions that are an alarm of the watch */
+    /** Minutes without positions that are an alarm of the watch; half of it is a warning */
     watchSignalMinutes: number;
+    /** Meters before the edge of the circle where the pre-warning of the watch starts, 0 = none */
+    watchWarningDistance: number;
+    /** In the speed unit of `unit`: moving faster for 30 s is a warning of the watch (an anchor that drags), 0 = off */
+    watchDriftSpeed: number;
 }
 
 /**
@@ -43,6 +47,8 @@ export const TYPE_DEFAULTS: Record<ObjectType, TypeDefaults> = {
         ignition: true,
         watchRadius: 100,
         watchSignalMinutes: 30,
+        watchWarningDistance: 0,
+        watchDriftSpeed: 0,
     },
     boat: {
         unit: 'nm',
@@ -57,7 +63,11 @@ export const TYPE_DEFAULTS: Record<ObjectType, TypeDefaults> = {
         maxSpeed: 60,
         ignition: false,
         watchRadius: 50,
-        watchSignalMinutes: 5,
+        // a source that reports rarely gets more time, see PositionWatch.signalSeconds
+        watchSignalMinutes: 1,
+        watchWarningDistance: 10,
+        // GPS noise of a boat lying still stays below it
+        watchDriftSpeed: 1.2,
     },
     person: {
         unit: 'km',
@@ -73,6 +83,8 @@ export const TYPE_DEFAULTS: Record<ObjectType, TypeDefaults> = {
         ignition: false,
         watchRadius: 200,
         watchSignalMinutes: 60,
+        watchWarningDistance: 0,
+        watchDriftSpeed: 0,
     },
     other: {
         unit: 'km',
@@ -88,6 +100,8 @@ export const TYPE_DEFAULTS: Record<ObjectType, TypeDefaults> = {
         ignition: false,
         watchRadius: 100,
         watchSignalMinutes: 30,
+        watchWarningDistance: 0,
+        watchDriftSpeed: 0,
     },
 };
 
@@ -139,6 +153,10 @@ export function objectSettings(config: TrackedObjectConfig): ObjectSettings {
         config.startSpeed === '' || config.startSpeed === undefined ? null : configNumber(config.startSpeed, NaN);
     const maxSpeed =
         config.maxSpeed === '' || config.maxSpeed === undefined ? null : configNumber(config.maxSpeed, NaN);
+    const driftSpeed =
+        config.watchDriftSpeed === '' || config.watchDriftSpeed === undefined
+            ? toMs(d.watchDriftSpeed, defaultSpeedUnit)
+            : toMs(Math.max(0, configNumber(config.watchDriftSpeed, d.watchDriftSpeed)), speedUnit);
     const tripEndMinutes = configNumber(config.tripEndMinutes, d.tripEndMinutes);
 
     return {
@@ -169,6 +187,8 @@ export function objectSettings(config: TrackedObjectConfig): ObjectSettings {
             radius: Math.max(5, configNumber(config.watchRadius, d.watchRadius)),
             confirmFixes: 3,
             signalLostSeconds: Math.max(0, configNumber(config.watchSignalMinutes, d.watchSignalMinutes)) * 60,
+            warningDistance: Math.max(0, configNumber(config.watchWarningDistance, d.watchWarningDistance)),
+            driftSpeed,
         },
         anchor: {
             bowHeight: Math.max(0, configNumber(config.anchorBowHeight, DEFAULT_BOW_HEIGHT)),
