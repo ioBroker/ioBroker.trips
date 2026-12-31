@@ -972,6 +972,42 @@ describe('anchor watch', () => {
     });
 });
 
+describe('events of the watch in the log', () => {
+    const { emptyWatch, watchLogText } = require('../build/lib/watch');
+
+    const log = (event, state = {}, boat = true) =>
+        watchLogText(
+            event,
+            { ...emptyWatch(50), distance: 63, ...state },
+            { boat, speed: '1.4 kn', silentSeconds: 65 },
+        );
+
+    it('in English, with the values', () => {
+        assert.strictEqual(log('alarm'), 'anchor alarm, 63 m from the watch position (radius 50 m)');
+        assert.strictEqual(
+            log('alarm', { drift: true }, false),
+            'position alarm, 63 m from the watch position (radius 50 m), moving at 1.4 kn',
+        );
+        assert.strictEqual(
+            log('alarmEnd', { distance: 20 }),
+            'anchor alarm over, back 20 m from the watch position (radius 50 m)',
+        );
+        assert.strictEqual(
+            log('warning', { distance: 42 }),
+            'anchor pre-warning, 42 m from the watch position (radius 50 m)',
+        );
+        assert.strictEqual(
+            log('warningEnd', { distance: null }),
+            'anchor pre-warning over, back 0 m from the watch position (radius 50 m)',
+        );
+        assert.strictEqual(log('drift'), 'anchor pre-warning, moving at 1.4 kn for 30 s');
+        assert.strictEqual(log('driftEnd'), 'anchor pre-warning over, hardly moving any more');
+        assert.strictEqual(log('signalWarning', {}, false), 'position pre-warning, no position for 65 s');
+        assert.strictEqual(log('signalLost'), 'no position for 65 s');
+        assert.strictEqual(log('signalBack'), 'positions are coming again');
+    });
+});
+
 describe('anchor from the chain counter', () => {
     const { AnchorTracker, chainReach } = require('../build/lib/anchor');
     const settings = { bowHeight: 1, gpsToBow: 0, margin: 10 };
@@ -1513,7 +1549,14 @@ describe('journal', () => {
 });
 
 describe('speech output', () => {
-    const { shouldSpeak, speechMode, speechTargets, speechValue } = require('../build/lib/speech');
+    const {
+        shouldSpeak,
+        speechMode,
+        speechRepeatMs,
+        speechTargets,
+        speechValue,
+        SPEECH_REPEAT_MAX,
+    } = require('../build/lib/speech');
 
     it('the states to write to', () => {
         assert.deepStrictEqual(speechTargets(''), []);
@@ -1542,6 +1585,81 @@ describe('speech output', () => {
         assert.strictEqual(speechValue('Anchor alarm!', 0), 'Anchor alarm!');
         assert.strictEqual(speechValue('Anchor alarm!', 85.4), '85;Anchor alarm!');
         assert.strictEqual(speechValue('Anchor alarm!', 150), '100;Anchor alarm!');
+    });
+
+    it('the time between the repetitions of the alarm stays in a range a timer can handle', () => {
+        assert.strictEqual(speechRepeatMs(0), 0, 'spoken once');
+        assert.strictEqual(speechRepeatMs(-5), 0);
+        assert.strictEqual(speechRepeatMs(NaN), 0);
+        assert.strictEqual(speechRepeatMs(1), 10_000);
+        assert.strictEqual(speechRepeatMs(60), 60_000);
+        assert.strictEqual(speechRepeatMs(2_147_484), 3_600_000, 'more than a 32 bit timer');
+        assert.strictEqual(speechRepeatMs(Infinity), 3_600_000);
+        const field = require('../admin/jsonConfig.json').items._general.items.speechRepeatSeconds;
+        assert.strictEqual(field.max, SPEECH_REPEAT_MAX, 'the settings have the same limit');
+    });
+});
+
+describe('foreign values: commands are no values', () => {
+    const { ForeignValues } = require('../build/lib/foreignValues');
+
+    const OBJECTS = {
+        'alias.0.car.lat': { common: { alias: { id: 'vw.0.car.lat' } } },
+        'alias.0.boat.chain': { common: { alias: { id: '0_userdata.0.boat.chain' } } },
+        'alias.0.boat.depth': { common: { alias: { id: { read: 'nmea.0.depth', write: '0_userdata.0.depth' } } } },
+        'alias.0.boat.heading': { common: { alias: { id: { read: 'javascript.0.heading', write: 'nmea.0.h' } } } },
+        'alias.0.broken': { common: {} },
+    };
+    const create = async () => {
+        const asked = [];
+        const values = new ForeignValues(async id => {
+            asked.push(id);
+            return OBJECTS[id] || null;
+        });
+        await values.resolveAliases([...Object.keys(OBJECTS), 'alias.0.missing', 'nmea.0.depth', '0_userdata.0.x']);
+        return { values, asked };
+    };
+
+    it('a state of an adapter counts only when it is confirmed', async () => {
+        const { values } = await create();
+        for (const id of ['nmea.0.depth', 'vw.0.car.lat', 'mqtt.0.owntracks.phone', 'nmea.0.info.connection']) {
+            assert.strictEqual(values.isValue(id, { val: 1, ack: true }), true, id);
+            assert.strictEqual(values.isValue(id, { val: 1, ack: false }), false, id);
+        }
+    });
+
+    it('what an adapter writes to its own state is a value, also without ack', async () => {
+        const { values } = await create();
+        const written = (id, from) => values.isValue(id, { val: 1, ack: false, from });
+        assert.strictEqual(written('cloud.0.services.custom_gps', 'system.adapter.cloud.0'), true);
+        assert.strictEqual(written('node-red.1.boat.chain', 'system.adapter.node-red.1'), true);
+        assert.strictEqual(written('alias.0.car.lat', 'system.adapter.vw.0'), true, 'the owner of the state behind it');
+        assert.strictEqual(written('cloud.0.services.custom_gps', 'system.adapter.cloud.1'), false);
+        assert.strictEqual(written('nmea.0.chain', 'system.adapter.javascript.0'), false);
+        assert.strictEqual(written('nmea.0.chain', 'system.adapter.nmea.01'), false);
+    });
+
+    it('nobody confirms the states of the user and of the scripts: every value counts', async () => {
+        const { values } = await create();
+        for (const id of ['0_userdata.0.boat.chain', 'javascript.0.position', 'javascript.12.boat.chain']) {
+            assert.strictEqual(values.isValue(id, { val: 1, ack: true }), true, id);
+            assert.strictEqual(values.isValue(id, { val: 1, ack: false }), true, id);
+        }
+        assert.strictEqual(values.isValue('my.0.0_userdata.0.x', { val: 1, ack: false }), false);
+        assert.strictEqual(values.isValue('javascriptx.0.x', { val: 1, ack: false }), false);
+    });
+
+    it('an alias follows the state it reads from', async () => {
+        const { values, asked } = await create();
+        const command = { val: 1, ack: false };
+        assert.strictEqual(values.isValue('alias.0.car.lat', command), false);
+        assert.strictEqual(values.isValue('alias.0.boat.chain', command), true);
+        assert.strictEqual(values.isValue('alias.0.boat.depth', command), false, 'read, not write');
+        assert.strictEqual(values.isValue('alias.0.boat.heading', command), true, 'read, not write');
+        assert.strictEqual(values.isValue('alias.0.broken', command), false);
+        assert.strictEqual(values.isValue('alias.0.missing', command), false);
+        assert.strictEqual(values.isValue('alias.0.car.lat', { val: 1, ack: true }), true);
+        assert.ok(!asked.includes('nmea.0.depth') && !asked.includes('0_userdata.0.x'), 'only aliases are looked up');
     });
 });
 

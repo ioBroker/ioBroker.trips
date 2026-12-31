@@ -1395,6 +1395,7 @@
                     "unit": "s",
                     "help": "Until it is acknowledged (watch.acknowledge) or the watch ends. 0 = once",
                     "min": 0,
+                    "max": 3600,
                     "hidden": "!data.speechIds",
                     "xs": 12,
                     "sm": 6,

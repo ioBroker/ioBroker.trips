@@ -10,6 +10,18 @@ export type SpeechMode = 'none' | 'alarms' | 'all';
 export const SPEECH_REPEAT_DEFAULT = 60;
 /** Faster repetitions would talk over each other */
 export const SPEECH_REPEAT_MIN = 10;
+/** Slower ones are no alarm any more; a timer of more than 24.8 days would even throw when the alarm comes */
+export const SPEECH_REPEAT_MAX = 3600;
+
+/**
+ * The time between the repetitions of the alarm
+ *
+ * @param seconds the setting, 0 = the alarm is spoken once
+ * @returns ms, 0 = no repetition
+ */
+export function speechRepeatMs(seconds: number): number {
+    return seconds > 0 ? Math.min(SPEECH_REPEAT_MAX, Math.max(SPEECH_REPEAT_MIN, seconds)) * 1000 : 0;
+}
 
 /**
  * The states to write the text to

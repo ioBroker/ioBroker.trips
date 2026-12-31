@@ -100,6 +100,46 @@ export type WatchEvent =
     | 'signalBack'
     | null;
 
+/**
+ * An event for the log: always in English, the texts for the messenger and the speech output are in the language of the
+ * system (`texts.ts`)
+ *
+ * @param event what happened
+ * @param state the watch
+ * @param info what the watch does not know
+ * @param info.boat an anchor watch, else a position watch
+ * @param info.speed the speed with its unit, e.g. `1.4 kn`
+ * @param info.silentSeconds seconds since the last position
+ */
+export function watchLogText(
+    event: Exclude<WatchEvent, null>,
+    state: WatchState,
+    info: { boat: boolean; speed: string; silentSeconds: number },
+): string {
+    const kind = info.boat ? 'anchor' : 'position';
+    const where = `${state.distance ?? 0} m from the watch position (radius ${state.radius} m)`;
+    switch (event) {
+        case 'alarm':
+            return `${kind} alarm, ${where}${state.drift ? `, moving at ${info.speed}` : ''}`;
+        case 'alarmEnd':
+            return `${kind} alarm over, back ${where}`;
+        case 'warning':
+            return `${kind} pre-warning, ${where}`;
+        case 'warningEnd':
+            return `${kind} pre-warning over, back ${where}`;
+        case 'drift':
+            return `${kind} pre-warning, moving at ${info.speed} for ${DRIFT_SECONDS} s`;
+        case 'driftEnd':
+            return `${kind} pre-warning over, hardly moving any more`;
+        case 'signalWarning':
+            return `${kind} pre-warning, no position for ${info.silentSeconds} s`;
+        case 'signalLost':
+            return `no position for ${info.silentSeconds} s`;
+        case 'signalBack':
+            return 'positions are coming again';
+    }
+}
+
 /** The more important first */
 const PRIORITY: Exclude<WatchEvent, null>[] = [
     'alarm',

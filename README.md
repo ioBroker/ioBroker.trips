@@ -47,6 +47,10 @@ boats, and an anchor watch that also works as a theft watch for cars.
     - Trips below 100 m (moved the car in the driveway) are discarded, unless started by hand.
 5. **Time stamps**: if the source has a time of the fix (serial-gps, Teltonika, generic), it is used instead of the
    time stamp of the state, so buffered data is placed correctly.
+6. **Commands are no values**: a value in a state of another adapter counts only when that adapter has confirmed it
+   (`ack` = true) or wrote it itself; written by others with `ack` = false it is a command and is ignored. In `0_userdata.*` and `javascript.*`
+   nobody confirms, so every value counts there; an alias follows the state it reads from. This applies to the states
+   of the sources, of the measured consumption and of the anchor watch.
 
 Defaults per type (empty fields in the settings use them):
 
@@ -392,9 +396,9 @@ e.g. `sayit.0.tts.text` or `alexa2.0.Echo-Devices.<serial>.Commands.speak` (seve
 - `Alarms and changes`: also everything that goes to the messenger
 - `Off`
 
-The alarm is spoken again every `Repeat the alarm every` seconds (default 60, 0 = once) with the current distance,
-as long as it is on: until it is acknowledged (`watch.acknowledge`, e.g. with the button of the anchor widget), the
-watch ends or the boat is back inside the circle for a minute - also after a restart of the adapter. With
+The alarm is spoken again every `Repeat the alarm every` seconds (default 60, 10 to 3600, 0 = once) with the current
+distance, as long as it is on: until it is acknowledged (`watch.acknowledge`, e.g. with the button of the anchor
+widget), the watch ends or the boat is back inside the circle for a minute - also after a restart of the adapter. With
 `Volume of the alarms` the alarm and the lost positions are written as `volume;text`, which sayit and alexa2
 understand; the end of the alarm is spoken with the volume of the device.
 
@@ -413,6 +417,9 @@ understand; the end of the alarm is spoken with the volume of the device.
 ### **WORK IN PROGRESS**
 * (@GermanBluefox) watch: a pre-warning near the edge of the circle, a warning when the object moves for 30 s (in the pre-warning the alarm), a warning after half of the time without positions; boats warn of no positions after 30 s and give the alarm after 1 min, a source that reports more rarely gets more time
 * (@GermanBluefox) journal: entries at the departure, the arrival, every hour underway, when the engine starts and stops and at the anchor, with the position, the place, the chain and the values of chosen states (presets for boats, cars and persons); comments, entries by hand, the page "Journal" in the tab and as widget, export as CSV
+* (@GermanBluefox) sources, measured consumption and anchor watch: a value that a script or the user writes to a state of another adapter with `ack` = false is a command and is ignored until that adapter confirms it; in `0_userdata.*` and `javascript.*` every value counts, an alias follows the state it reads from
+* (@GermanBluefox) the log is always in English; the messages and the speech output stay in the language of the system
+* (@GermanBluefox) speech output: `Repeat the alarm every` is limited to 10 to 3600 s; a number too large for a timer made the alarm fail
 
 ### 0.0.9 (2026-12-13)
 * (@GermanBluefox) admin shows which states the instance uses (message `getStateUsages`): the states of the sources (after their presets), of the consumption, the price and the odometer, of the anchor watch and of the speech output
