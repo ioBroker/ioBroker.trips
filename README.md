@@ -414,7 +414,7 @@ understand; the end of the alarm is spoken with the volume of the device.
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 0.0.10 (2027-01-01)
 * (@GermanBluefox) watch: a pre-warning near the edge of the circle, a warning when the object moves for 30 s (in the pre-warning the alarm), a warning after half of the time without positions; boats warn of no positions after 30 s and give the alarm after 1 min, a source that reports more rarely gets more time
 * (@GermanBluefox) journal: entries at the departure, the arrival, every hour underway, when the engine starts and stops and at the anchor, with the position, the place, the chain and the values of chosen states (presets for boats, cars and persons); comments, entries by hand, the page "Journal" in the tab and as widget, export as CSV
 * (@GermanBluefox) sources, measured consumption and anchor watch: a value that a script or the user writes to a state of another adapter with `ack` = false is a command and is ignored until that adapter confirms it; in `0_userdata.*` and `javascript.*` every value counts, an alias follows the state it reads from
@@ -436,16 +436,13 @@ understand; the end of the alarm is spoken with the volume of the device.
 * (@GermanBluefox) the timers of the adapter are stopped with it; the integration test runs with @iobroker/testing
 * (@GermanBluefox) published to npm by GitHub Actions (trusted publishing)
 
-### 0.0.5 (2026-12-02)
-* (@GermanBluefox) first version on npm; the integration tests run again (js-controller 8)
-
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
 ## License
 
 The MIT License (MIT)
 
-Copyright (c) 2026 bluefox <dogafox@gmail.com>
+Copyright (c) 2026-2027 bluefox <dogafox@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

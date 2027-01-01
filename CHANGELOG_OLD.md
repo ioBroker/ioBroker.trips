@@ -1,4 +1,7 @@
 # Older changes
+## 0.0.5 (2026-12-02)
+* (@GermanBluefox) first version on npm; the integration tests run again (js-controller 8)
+
 ## 0.0.4 (2026-12-02)
 * (@GermanBluefox) watch: the alarm is over by itself when the positions stay inside the circle for a minute (message, spoken); the spoken alarm repeats until it is acknowledged, the watch ends or it is over
 
